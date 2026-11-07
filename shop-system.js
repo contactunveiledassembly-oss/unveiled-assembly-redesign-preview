@@ -11,6 +11,11 @@
 export const SHOP_CART_KEY = 'ua_shop_cart_v1';
 const DEMO_PRODUCTS_KEY = 'ua_preview_store_products_v1';
 const DEMO_SETTINGS_KEY = 'ua_preview_store_settings_v1';
+// Preview-build copies of the Resources Shop store settings and Shop
+// discount codes (written by shop-admin.js). Never used on the live site.
+export const DEMO_STORE_KEY = 'ua_preview_store_controls_v1';
+export const DEMO_SHOP_DISCOUNTS_KEY = 'ua_preview_shop_discounts_v1';
+const DEFAULT_STORE = Object.freeze({ purchasesPaused: false, pausedMessage: '', collections: [] });
 const PUBLIC_STATUSES = new Set(['published', 'coming_soon']);
 // Sandbox test products the owner hasn't archived yet. Kept out of the
 // public collection and product pages; their records are untouched and
@@ -18,17 +23,6 @@ const PUBLIC_STATUSES = new Set(['published', 'coming_soon']);
 const RETIRED_TEST_PRODUCT_IDS = new Set(['testing-mvquvmo1', 'testing-2-mvrl7vrr']);
 const PRODUCT_TYPES = new Set(['digital', 'physical']);
 const PRODUCT_CATEGORIES = new Set(['digital', 'books', 'apparel']);
-// Storefront category row. A group appears only when at least one public
-// product is in it; "All" is always shown.
-export const STOREFRONT_CATEGORIES = Object.freeze([
-  { key: 'all', label: 'All', categories: null },
-  { key: 'digital-studies', label: 'Digital Studies', categories: ['digital'] },
-  { key: 'books', label: 'Books', categories: ['books'] },
-  { key: 'apparel', label: 'Apparel', categories: ['apparel'] }
-]);
-export function storefrontGroupFor(category){
-  return STOREFRONT_CATEGORIES.find(g => g.categories && g.categories.includes(category)) || null;
-}
 
 const DEFAULT_SETTINGS = Object.freeze({
   eyebrow: 'THE UNVEILED COLLECTION',
@@ -36,6 +30,16 @@ const DEFAULT_SETTINGS = Object.freeze({
   tagline: 'RESOURCES FOR A DEEPER UNDERSTANDING OF SCRIPTURE.',
   description: 'Digital studies, workbooks, and resources designed to encourage your walk with Christ. Every resource is created with purpose, to help you grow, go deeper, and live what you learn.',
   buttonLabel: 'BROWSE THE COLLECTION'
+});
+
+// "Concealed" — created as a DRAFT only. Its price, description, cover
+// and PDF are left empty on purpose and flagged "Needs your input" in
+// the Owner Portal until the owner supplies them. It can't be bought
+// while it is a draft (server-enforced).
+export const CONCEALED_DRAFT = Object.freeze({
+  id: 'concealed', title: 'Concealed', subtitle: '', type: 'digital', category: 'digital', status: 'draft', featured: false,
+  priceCents: null, availability: 'Not Published', collection: '', image: '', images: [], description: '',
+  included: [], delivery: '', options: [], tags: ['needs owner input'], trackInventory: false, stock: null, isPlaceholder: false, testOnly: false
 });
 
 const DEMO_PRODUCTS = [
@@ -72,6 +76,9 @@ const DEMO_PRODUCTS = [
     delivery: 'Sizing, inventory, and shipping details will appear after the collection is approved.',
     options: [], tags: ['development placeholder'], isPlaceholder: true
   },
+  // The owner's first real resource, waiting on her content. Mirrors
+  // the draft the Owner Portal creates on the live site (ensureConcealedDraft).
+  CONCEALED_DRAFT,
   // Local-preview-only test item so the real Add to Cart / cart-drawer
   // flow can actually be clicked through during design review. DEMO_MODE
   // never runs on the production hostnames (see the DEMO_MODE check
@@ -127,8 +134,53 @@ export function normalizeProduct(raw = {}){
     tags: list(raw.tags),
     trackInventory: type === 'physical' && Boolean(raw.trackInventory),
     stock,
-    isPlaceholder: Boolean(raw.isPlaceholder)
+    isPlaceholder: Boolean(raw.isPlaceholder),
+    // Only visible/buyable in the private Stripe sandbox (test mode).
+    testOnly: Boolean(raw.testOnly)
   };
+}
+
+// What the owner still has to supply before a product can go live.
+// `hasFile` is whether a private PDF is attached (digital only).
+export function missingProductInputs(product, hasFile){
+  const p = normalizeProduct(product);
+  const missing = [];
+  if(p.priceCents === null) missing.push('price');
+  if(!p.description) missing.push('description');
+  if(!p.image) missing.push('cover');
+  if(p.type === 'digital' && hasFile === false) missing.push('PDF');
+  return missing;
+}
+
+// Mirrors shopDiscountProblem() in functions/index.js. The browser only
+// uses this to show an estimate; the server re-checks everything.
+export function shopDiscountProblem(code, today){
+  if(!code || code.scope !== 'shop') return 'That code can’t be used in the Shop.';
+  if(code.active === false) return 'That discount code is paused.';
+  if(code.startsAt && today < code.startsAt) return 'That discount code isn’t active yet.';
+  if(code.expiresAt && today > code.expiresAt) return 'That discount code has expired.';
+  const max = code.maxUses === null || code.maxUses === undefined || code.maxUses === '' ? null : Number(code.maxUses);
+  if(max !== null && (Number(code.usedCount) || 0) >= max) return 'That discount code has reached its usage limit.';
+  return '';
+}
+export function easternToday(){
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+export function normalizeDiscountCode(value){ return String(value || '').trim().toUpperCase().replace(/\s+/g, ''); }
+export async function hashDiscountCode(code){
+  const bytes = new TextEncoder().encode(normalizeDiscountCode(code));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// Estimated discount for a cart, in cents (same rules as the server).
+export function estimateShopDiscount(code, lines){
+  const scoped = Array.isArray(code.productIds) ? code.productIds.filter(Boolean) : [];
+  const eligible = lines.filter(l => !scoped.length || scoped.includes(l.productId));
+  const eligibleCents = eligible.reduce((sum, l) => sum + l.priceCents * l.quantity, 0);
+  if(eligibleCents <= 0) return { discountCents: 0, eligibleCents: 0 };
+  const value = Math.max(0, Number(code.amount) || 0);
+  const discountCents = code.type === 'percent' ? Math.round(eligibleCents * Math.min(100, value) / 100) : Math.min(eligibleCents, Math.round(value * 100));
+  return { discountCents, eligibleCents };
 }
 
 export function productIsPublic(product){
@@ -205,22 +257,29 @@ function typeLabel(value){ return value === 'digital' ? 'Digital Resource' : 'Ph
 function formatLabel(value){ return value === 'digital' ? 'Digital PDF' : 'Physical Product'; }
 function accessLineLabel(value){ return value === 'digital' ? 'Digital PDF · Access After Purchase' : 'Physical Product · Ships After Purchase'; }
 function statusLabel(value){
+  if(value === 'published') return 'Active';
   return ({ draft: 'Draft', coming_soon: 'Coming Soon', published: 'Published', archived: 'Archived' })[value] || value;
 }
 function money(cents){ return cents === null || cents === undefined ? 'Price to be announced' : '$' + (cents / 100).toFixed(2); }
 
 export function initShopSystem(context){
-  const { DEMO_MODE, db, firestore, escapeHtml, resizeImage, base = '', checkout = null, purchasesComingSoon = false } = context;
+  const { DEMO_MODE, db, firestore, escapeHtml, resizeImage, base = '', checkout = null, purchasesComingSoon = false, sandbox = false } = context;
   const esc = escapeHtml;
   let products = [];
   let settings = { ...DEFAULT_SETTINGS };
+  let store = { ...DEFAULT_STORE };
+  // { code, data, message } once the visitor applies a code in the bag.
+  let appliedDiscount = null;
+  // Test-only products appear in the private sandbox and the preview
+  // build, never on the public site.
+  const showTestProducts = sandbox || DEMO_MODE;
   let cart = [];
   let adminLoaded = false;
   let editingProductId = null;
   let publicFilter = 'all';
   let publicSort = 'featured';
   let publicSearch = '';
-  { const c = new URLSearchParams(window.location.search).get('category'); if(c && STOREFRONT_CATEGORIES.some(g => g.key === c)) publicFilter = c; }
+  let publicCollection = new URLSearchParams(window.location.search).get('collection') || '';
 
   function storageGet(key, fallback){
     try { const parsed = JSON.parse(localStorage.getItem(key)); return parsed ?? fallback; }
@@ -240,12 +299,15 @@ export function initShopSystem(context){
     return `<div class="shop-generated-cover"><strong>${esc(p.title)}</strong><span>${esc(categoryLabel(p.category))}</span><small>The Unveiled Assembly</small></div>`;
   }
   function productById(id){ return products.find(product => product.id === id) || null; }
-  function publicProducts(){ return products.filter(productIsPublic); }
+  function publicProducts(){ return products.filter(p => productIsPublic(p) && (!p.testOnly || showTestProducts)); }
+  function purchasesPaused(){ return store.purchasesPaused === true; }
+  function pausedMessage(){ return text(store.pausedMessage) || 'New purchases are paused right now. Anything you already own is still in My Assembly → Purchases & Downloads.'; }
 
   if(DEMO_MODE){
     const savedProducts = storageGet(DEMO_PRODUCTS_KEY, null);
     products = (Array.isArray(savedProducts) ? savedProducts : DEMO_PRODUCTS).map(normalizeProduct);
     settings = { ...DEFAULT_SETTINGS, ...(storageGet(DEMO_SETTINGS_KEY, {}) || {}) };
+    store = { ...DEFAULT_STORE, ...(storageGet(DEMO_STORE_KEY, {}) || {}) };
   }
   cart = normalizedCart(storageGet(SHOP_CART_KEY, []));
 
@@ -253,19 +315,51 @@ export function initShopSystem(context){
   function saveDemoProducts(){ if(DEMO_MODE) storageSet(DEMO_PRODUCTS_KEY, products); }
   function saveDemoSettings(){ if(DEMO_MODE) storageSet(DEMO_SETTINGS_KEY, settings); }
 
+  // Codes can be tried wherever checkout can open (and in the preview
+  // build, to see the estimate). On the public site before payments
+  // launch, or while purchases are paused, the field stays off.
+  function discountsUsable(){ return (Boolean(checkout) || DEMO_MODE) && !purchasesPaused(); }
+  async function lookupShopDiscount(raw){
+    const normalized = normalizeDiscountCode(raw);
+    if(!normalized) return null;
+    if(DEMO_MODE){
+      const codes = storageGet(DEMO_SHOP_DISCOUNTS_KEY, []);
+      return (Array.isArray(codes) ? codes : []).find(c => normalizeDiscountCode(c.code) === normalized) || null;
+    }
+    const snap = await firestore.getDoc(firestore.doc(db, 'discountCodes', await hashDiscountCode(normalized)));
+    return snap.exists() ? snap.data() : null;
+  }
+  async function applyDiscount(event){
+    event.preventDefault();
+    const input = document.getElementById('shopDiscountInput');
+    const status = document.getElementById('shopDiscountStatus');
+    const raw = input.value;
+    if(!normalizeDiscountCode(raw)){ appliedDiscount = null; status.textContent = 'Enter a discount code.'; renderCart(); return; }
+    status.textContent = 'Checking code…';
+    let code = null;
+    try { code = await lookupShopDiscount(raw); } catch (err) { code = null; }
+    const problem = code ? shopDiscountProblem(code, easternToday()) : 'That discount code wasn’t found.';
+    if(problem){ appliedDiscount = null; status.textContent = problem; renderCart(); return; }
+    appliedDiscount = { code: normalizeDiscountCode(raw), data: code };
+    renderCart();
+  }
   function ensureOverlays(){
     if(!document.getElementById('shopCartDialog')){
       document.body.insertAdjacentHTML('beforeend', `
         <div class="shop-cart-backdrop" id="shopCartBackdrop" hidden></div>
         <aside class="shop-cart" id="shopCartDialog" aria-labelledby="shopCartTitle" aria-hidden="true">
-          <div class="shop-cart-head"><h2 id="shopCartTitle">Shopping Cart</h2><button type="button" class="shop-icon-close" id="shopCartClose" aria-label="Close cart">×</button></div>
+          <div class="shop-cart-head"><h2 id="shopCartTitle">Your Bag</h2><button type="button" class="shop-icon-close" id="shopCartClose" aria-label="Close cart">×</button></div>
           <div class="shop-cart-items" id="shopCartItems"></div>
           <div class="shop-cart-foot">
-            <label class="shop-discount-field" title="Discount codes are not available for Shop orders yet">
-              <input type="text" placeholder="Discount code" disabled />
-              <button type="button" disabled>Apply</button>
-            </label>
+            <form class="shop-discount-field" id="shopDiscountForm" novalidate>
+              <label class="store-visually-hidden" for="shopDiscountInput">Discount code</label>
+              <input type="text" id="shopDiscountInput" placeholder="Discount code" autocomplete="off" autocapitalize="characters" spellcheck="false"${discountsUsable() ? '' : ' disabled'} />
+              <button type="submit" id="shopDiscountApply"${discountsUsable() ? '' : ' disabled'}>Apply</button>
+            </form>
+            <p class="shop-discount-status" id="shopDiscountStatus" role="status" aria-live="polite"></p>
             <div class="shop-cart-total"><span>Subtotal</span><strong id="shopCartSubtotal" data-subtotal-cents="0">$0.00</strong></div>
+            <div class="shop-cart-total shop-cart-discount" id="shopCartDiscountRow" hidden><span id="shopCartDiscountLabel">Discount</span><strong id="shopCartDiscount">−$0.00</strong></div>
+            <div class="shop-cart-total shop-cart-grand" id="shopCartTotalRow" hidden><span>Estimated Total</span><strong id="shopCartTotal">$0.00</strong></div>
             <p class="shop-cart-note">${checkout ? "You'll pay on Stripe's secure checkout page. A shipping address is collected there for physical items." : 'Taxes and delivery are not calculated. Checkout remains unavailable until secure payment processing is connected.'}</p>
             <button class="shop-primary-action" type="button" id="shopCheckoutBtn" disabled${checkout ? '' : ' title="Secure checkout has not been connected"'}>${checkout ? 'Checkout' : purchasesComingSoon ? 'Purchases Coming Soon' : 'Checkout Not Connected'}</button>
             <p class="shop-action-status" id="shopCheckoutStatus" role="status" aria-live="polite"></p>
@@ -273,22 +367,11 @@ export function initShopSystem(context){
           </div>
         </aside>`);
     }
-    if(!document.getElementById('shopAddedPopover')){
-      document.body.insertAdjacentHTML('beforeend', `
-        <div class="shop-added-backdrop" id="shopAddedBackdrop" hidden></div>
-        <div class="shop-added" id="shopAddedPopover" role="dialog" aria-labelledby="shopAddedTitle" hidden>
-          <div class="shop-added-head"><p id="shopAddedTitle">Added to cart!</p><button type="button" class="shop-added-close" id="shopAddedClose" aria-label="Close">×</button></div>
-          <div class="shop-added-line" id="shopAddedLine"></div>
-          <div class="shop-added-actions"><button type="button" class="shop-added-view" id="shopAddedViewCart">View Cart (<span id="shopAddedCount">0</span>)</button><button type="button" class="shop-added-checkout" id="shopAddedCheckout">Checkout</button></div>
-        </div>`);
-    }
     if(!document.getElementById('shopQuickViewDialog')){
       document.body.insertAdjacentHTML('beforeend', `
         <dialog class="shop-quick-view" id="shopQuickViewDialog" aria-labelledby="shopQuickViewTitle">
           <button type="button" class="shop-icon-close shop-quick-close" id="shopQuickViewClose" aria-label="Close quick view">×</button>
-          <button type="button" class="shop-quick-step shop-quick-prev" data-quick-step="-1" aria-label="Previous product" hidden>‹</button>
-          <div class="shop-quick-panel" id="shopQuickViewContent"></div>
-          <button type="button" class="shop-quick-step shop-quick-next" data-quick-step="1" aria-label="Next product" hidden>›</button>
+          <div id="shopQuickViewContent"></div>
         </dialog>`);
     }
   }
@@ -304,31 +387,12 @@ export function initShopSystem(context){
     if(open) document.getElementById('shopCartClose')?.focus();
   }
 
-  // After adding: a small "Added to cart!" box with View Cart / Checkout.
-  function setAddedOpen(open){
-    const pop = document.getElementById('shopAddedPopover');
-    const back = document.getElementById('shopAddedBackdrop');
-    if(!pop || !back) return;
-    pop.hidden = !open; back.hidden = !open;
-    if(open) document.getElementById('shopAddedViewCart')?.focus();
-  }
-  function showAdded(productId, option){
-    const line = cart.find(l => l.productId === productId && (l.option || '') === (option || '')) || cart.find(l => l.productId === productId);
-    const lineNode = document.getElementById('shopAddedLine');
-    if(!line || !lineNode) return setCartOpen(true);
-    lineNode.innerHTML = `<div class="shop-added-image"${imageStyle(line.image)}></div><div class="shop-added-copy"><p>${esc(line.title)}</p><span>${line.quantity}x${line.option ? ' · ' + esc(line.option) : ''}</span></div><strong>${money(line.priceCents * line.quantity)}</strong>`;
-    document.getElementById('shopAddedCount').textContent = String(cart.reduce((sum, l) => sum + l.quantity, 0));
-    const go = document.getElementById('shopAddedCheckout');
-    go.disabled = !checkout;
-    setAddedOpen(true);
-  }
-
   function cartLineHtml(line){
     const image = line.image ? `<div class="shop-cart-line-image"${imageStyle(line.image)}></div>` : '<div class="shop-cart-line-image shop-image-empty"></div>';
     const quantity = line.type === 'digital'
-      ? '<span class="shop-digital-qty">1 · Digital</span>'
+      ? '<span class="shop-digital-qty">Digital · 1 copy</span>'
       : `<div class="shop-qty"><button type="button" data-cart-decrement aria-label="Decrease quantity">−</button><span data-cart-quantity>${line.quantity}</span><button type="button" data-cart-increment aria-label="Increase quantity">+</button></div>`;
-    return `<article class="shop-cart-line" data-cart-product-id="${esc(line.productId)}" data-cart-key="${esc(line.key)}">${image}<div class="shop-cart-line-copy"><h3>${esc(line.title)}</h3>${line.option ? `<p>${esc(line.option)}</p>` : ''}</div><div class="shop-cart-line-qty">${quantity}</div><strong class="shop-cart-line-price">${money(line.priceCents * line.quantity)}</strong><button type="button" class="shop-remove" data-cart-remove aria-label="Remove ${esc(line.title)}">×</button></article>`;
+    return `<article class="shop-cart-line" data-cart-product-id="${esc(line.productId)}" data-cart-key="${esc(line.key)}">${image}<div class="shop-cart-line-copy"><span>${esc(typeLabel(line.type))}</span><h3>${esc(line.title)}</h3>${line.option ? `<p>${esc(line.option)}</p>` : ''}<div class="shop-cart-line-bottom">${quantity}<strong>${money(line.priceCents * line.quantity)}</strong></div><button type="button" class="shop-remove" data-cart-remove>Remove</button></div></article>`;
   }
 
   function renderCart(){
@@ -337,20 +401,45 @@ export function initShopSystem(context){
     if(countNode) countNode.innerHTML = 'Cart <b id="cartCount">' + count + '</b>';
     const wrap = document.getElementById('shopCartItems');
     if(!wrap) return;
-    wrap.innerHTML = cart.length ? cart.map(cartLineHtml).join('') : `<div class="shop-cart-empty"><p>You have nothing in your shopping cart. <a href="${base}shop/" data-cart-continue>Continue Shopping</a></p></div>`;
+    wrap.innerHTML = cart.length ? cart.map(cartLineHtml).join('') : `<div class="shop-cart-empty"><span class="shop-micro">Nothing here yet</span><h3>Your cart is empty.</h3><p>Explore the collection when you are ready.</p><a href="${base}shop/">Browse The Collection</a></div>`;
     const subtotal = cartSubtotalCents(cart);
     const subtotalNode = document.getElementById('shopCartSubtotal');
     subtotalNode.textContent = money(subtotal);
     subtotalNode.dataset.subtotalCents = String(subtotal);
     document.getElementById('shopEmptyCart').hidden = cart.length === 0;
+    const discountRow = document.getElementById('shopCartDiscountRow');
+    const totalRow = document.getElementById('shopCartTotalRow');
+    const discountStatus = document.getElementById('shopDiscountStatus');
+    let discountCents = 0;
+    if(appliedDiscount && cart.length){
+      discountCents = estimateShopDiscount(appliedDiscount.data, cart).discountCents;
+      if(discountStatus) discountStatus.textContent = discountCents > 0
+        ? appliedDiscount.code + ' applied. The final amount is confirmed on the secure checkout page.'
+        : 'That code doesn’t apply to anything in your bag.';
+    }
+    if(discountRow){
+      discountRow.hidden = discountCents <= 0;
+      document.getElementById('shopCartDiscountLabel').textContent = 'Discount · ' + (appliedDiscount ? appliedDiscount.code : '');
+      document.getElementById('shopCartDiscount').textContent = '−' + money(discountCents);
+    }
+    if(totalRow){
+      totalRow.hidden = discountCents <= 0;
+      document.getElementById('shopCartTotal').textContent = money(Math.max(0, subtotal - discountCents));
+    }
     const checkoutBtn = document.getElementById('shopCheckoutBtn');
-    if(checkoutBtn) checkoutBtn.disabled = !checkout || cart.length === 0;
+    if(checkoutBtn){
+      checkoutBtn.disabled = !checkout || cart.length === 0 || purchasesPaused();
+      if(checkout && purchasesPaused()) checkoutBtn.textContent = 'Purchases Paused';
+    }
+    const pauseNote = document.getElementById('shopCheckoutStatus');
+    if(pauseNote && checkout && purchasesPaused() && !pauseNote.textContent) pauseNote.textContent = pausedMessage();
   }
 
   async function startCheckout(){
     const btn = document.getElementById('shopCheckoutBtn');
     const status = document.getElementById('shopCheckoutStatus');
     if(!checkout || !cart.length) return;
+    if(purchasesPaused()){ status.textContent = pausedMessage(); return; }
     const hasDigital = cart.some(line => productById(line.productId)?.type === 'digital');
     // Digital resources are delivered to a My Assembly account, so the
     // buyer signs in first (the server enforces this too).
@@ -364,11 +453,18 @@ export function initShopSystem(context){
     try {
       // Only ids, options, and quantities leave the browser — the server
       // reprices every line, so a stale or edited cart price is harmless.
-      await checkout({
+      const result = await checkout({
         kind: 'shop',
         items: cart.map(line => ({ productId: line.productId, option: line.option, quantity: line.quantity })),
+        ...(appliedDiscount ? { discountCode: appliedDiscount.code } : {}),
         ...(hasDigital ? { returnUrl: new URL(base + 'shop/confirmation.html', window.location.href).href } : {})
       });
+      // A verified 100%-off code: the server fulfilled the order without
+      // a card, so go straight to the confirmation page.
+      if(result && result.free && result.ref){
+        cart = []; appliedDiscount = null; saveCart();
+        window.location.assign(new URL(base + 'shop/confirmation.html?checkout=success&kind=shop&ref=' + encodeURIComponent(result.ref), window.location.href).href);
+      }
     } catch (err) {
       status.textContent = err.message;
       btn.disabled = false;
@@ -383,7 +479,7 @@ export function initShopSystem(context){
     if(result.added){
       const quickDialog = document.getElementById('shopQuickViewDialog');
       if(quickDialog?.open) quickDialog.close();
-      saveCart(); showAdded(id, option);
+      saveCart(); setCartOpen(true);
       if(announceNode) announceNode.textContent = result.reason === 'incremented' ? 'Quantity updated.' : 'Added to cart.';
     } else if(result.reason === 'digital-duplicate'){
       if(announceNode) announceNode.textContent = 'This digital resource is already in your cart.';
@@ -397,35 +493,20 @@ export function initShopSystem(context){
     }
   }
 
-  // "Sold Out" / "Coming Soon" shown to the right of the product name.
-  function availabilityNote(p){
-    if(p.status === 'coming_soon') return 'Coming Soon';
-    if(p.type === 'physical' && p.trackInventory && (p.stock === null || p.stock < 1)) return 'Sold Out';
-    return '';
-  }
-  function galleryImages(p){
-    return [p.image, ...p.images].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
-  }
-  // Square image (a second photo fades in on hover when there is one),
-  // a Quick View button on hover, then name and price underneath.
   function productCardHtml(product){
     const p = normalizeProduct(product);
-    const href = `${base}shop/product.html?id=${encodeURIComponent(p.id)}`;
-    const note = availabilityNote(p);
-    const alt = galleryImages(p)[1];
+    const purchasable = productIsPurchasable(p);
     return `<article class="shop-product-card" data-product-id="${esc(p.id)}" data-product-type="${esc(p.type)}" data-product-category="${esc(p.category)}" data-price-cents="${p.priceCents === null ? '' : p.priceCents}">
-      <div class="shop-product-media">
-        <a class="shop-product-image" data-product-link href="${href}" aria-label="View ${esc(p.title)}"${imageStyle(p.image)}>${p.image ? '' : coverCardHtml(p)}${alt ? `<span class="shop-product-image-alt"${imageStyle(alt)}></span>` : ''}</a>
-        <div class="shop-quick-view-wrap"><button type="button" class="shop-quick-view-trigger" data-quick-view="${esc(p.id)}" aria-label="Quick view: ${esc(p.title)}">Quick View</button></div>
-      </div>
-      <div class="shop-product-card-copy"><div class="shop-product-title-row"><a data-product-link href="${href}"><h3>${esc(p.title)}</h3></a>${note ? `<span class="shop-product-mark">${esc(note)}</span>` : ''}</div><p class="shop-product-price">${esc(money(p.priceCents))}</p></div>
+      <a class="shop-product-image" data-product-link href="${base}shop/product.html?id=${encodeURIComponent(p.id)}" aria-label="View ${esc(p.title)}"${imageStyle(p.image)}>${p.image ? '' : coverCardHtml(p)}</a>
+      <div class="shop-product-card-hover"><button type="button" data-quick-view="${esc(p.id)}">Quick View</button><button type="button" data-add-to-cart="${esc(p.id)}"${purchasable && !purchasesPaused() ? '' : ' disabled'}>${!purchasable ? 'Coming Soon' : purchasesPaused() ? 'Paused' : 'Add To Cart'}</button></div>
+      <div class="shop-product-card-copy"><a data-product-link href="${base}shop/product.html?id=${encodeURIComponent(p.id)}"><h3>${esc(p.title)}</h3></a><span class="shop-product-type">${esc(p.isPlaceholder ? 'Development Preview' : typeLabel(p.type))}${p.collection ? ' · ' + esc(p.collection) : ''}${p.testOnly ? ' · Test Only' : ''}</span><p class="shop-product-price">${esc(money(p.priceCents))}</p></div>
     </article>`;
   }
 
   function sortedFilteredProducts(){
     const q = publicSearch.trim().toLowerCase();
-    const group = STOREFRONT_CATEGORIES.find(g => g.key === publicFilter);
-    const filtered = publicProducts().filter(p => (!group || !group.categories || group.categories.includes(p.category)) &&
+    const filtered = publicProducts().filter(p => (publicFilter === 'all' || p.category === publicFilter) &&
+      (!publicCollection || p.collection === publicCollection) &&
       (!q || p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)));
     return filtered.sort((a, b) => {
       if(publicSort === 'title') return a.title.localeCompare(b.title);
@@ -436,31 +517,39 @@ export function initShopSystem(context){
   }
 
   function applySettings(){
-    // The storefront heading is the fixed "THE UNVEILED / SHOP." mark; the
-    // owner's Appearance words still apply wherever those ids exist.
-    const map = { shopHeroTagline: settings.tagline, shopHeroDescription: settings.description, shopHeroButton: settings.buttonLabel };
+    const map = { shopHeroEyebrow: settings.eyebrow, shopHeroTitle: settings.title, shopHeroTagline: settings.tagline, shopHeroDescription: settings.description, shopHeroButton: settings.buttonLabel };
     Object.entries(map).forEach(([id, value]) => { const node = document.getElementById(id); if(node) node.textContent = value; });
   }
 
-  // Category row: All + every group that has a public product, as plain
-  // text separated by thin bars (a dropdown on phones).
-  function renderCategoryNav(){
-    const nav = document.getElementById('shopCategoryButtons');
-    if(!nav) return;
-    const used = new Set(publicProducts().map(p => (storefrontGroupFor(p.category) || {}).key).filter(Boolean));
-    const groups = STOREFRONT_CATEGORIES.filter(g => g.key === 'all' || used.has(g.key));
-    if(!groups.some(g => g.key === publicFilter)) publicFilter = 'all';
-    nav.innerHTML = groups.map(g => `<button type="button" class="shop-category-tab${g.key === publicFilter ? ' active' : ''}" data-shop-category="${g.key}" aria-pressed="${g.key === publicFilter}">${esc(g.label)}</button>`).join('<span class="shop-category-sep" aria-hidden="true">|</span>');
-    const select = document.getElementById('shopCategoryFilter');
-    if(select){ select.innerHTML = groups.map(g => `<option value="${g.key}">${esc(g.label)}</option>`).join(''); select.value = publicFilter; }
+  // Owner-defined collections (Owner Portal → Resources Shop →
+  // Collections) that are visible and have at least one public product.
+  function visibleCollections(){
+    const used = new Set(publicProducts().map(p => p.collection).filter(Boolean));
+    return (Array.isArray(store.collections) ? store.collections : []).filter(c => c && c.name && c.visible !== false && used.has(c.name));
+  }
+  function renderCollectionChips(){
+    const tabs = document.getElementById('shopCategoryButtons');
+    if(!tabs) return;
+    let row = document.getElementById('shopCollectionChips');
+    const list = visibleCollections();
+    if(!list.length){ if(row) row.remove(); return; }
+    if(!row){
+      row = document.createElement('nav');
+      row.id = 'shopCollectionChips'; row.className = 'shop-collection-chips'; row.setAttribute('aria-label', 'Collections');
+      tabs.insertAdjacentElement('afterend', row);
+    }
+    const active = list.find(c => c.name === publicCollection);
+    row.innerHTML = `<button type="button" class="shop-collection-chip${publicCollection ? '' : ' active'}" data-shop-collection="">All Collections</button>` +
+      list.map(c => `<button type="button" class="shop-collection-chip${c.name === publicCollection ? ' active' : ''}" data-shop-collection="${esc(c.name)}">${esc(c.name)}</button>`).join('') +
+      (active && active.description ? `<p class="shop-collection-description">${esc(active.description)}</p>` : '');
   }
   function renderCollection(){
     applySettings();
-    renderCategoryNav();
+    renderCollectionChips();
     const grid = document.getElementById('shopProductGrid');
     if(!grid) return;
     const visible = sortedFilteredProducts();
-    grid.innerHTML = visible.length ? visible.map(productCardHtml).join('') : `<div class="shop-collection-empty"><h3>${publicSearch.trim() ? 'No results found.' : publicFilter === 'all' ? 'The collection is being prepared.' : 'Nothing has been released in this category yet.'}</h3><p>${publicSearch.trim() ? 'Try a different search or category.' : 'Return soon for new study resources and ministry goods.'}</p></div>`;
+    grid.innerHTML = visible.length ? visible.map(productCardHtml).join('') : `<div class="shop-collection-empty"><span class="shop-micro">Collection Update</span><h3>${publicFilter === 'all' ? 'The collection is being prepared.' : 'Nothing has been released in this category yet.'}</h3><p>Return soon for new study resources and ministry goods.</p></div>`;
     const count = document.getElementById('shopResultCount');
     if(count) count.textContent = visible.length + ' ' + (visible.length === 1 ? 'product' : 'products');
   }
@@ -479,37 +568,27 @@ export function initShopSystem(context){
     if(purchasesComingSoon && purchasable){
       return `${optionSelect}${preview}<button class="shop-primary-action" type="button" disabled>Purchases Coming Soon</button><div class="shop-action-status" data-shop-action-status aria-live="polite"></div>`;
     }
+    if(purchasesPaused() && purchasable){
+      return `${optionSelect}${preview}<button class="shop-primary-action" type="button" disabled>Purchases Paused</button><div class="shop-action-status" data-shop-action-status aria-live="polite">${esc(pausedMessage())}</div>`;
+    }
     const digitalNote = p.type === 'digital' && purchasable
       ? '<p class="shop-digital-note">Private PDF · Delivered to My Assembly → Purchases &amp; Downloads after payment. Account sign-in required.</p>' : '';
     return `${optionSelect}${preview}${digitalNote}<button class="shop-primary-action" type="button" data-add-to-cart="${esc(p.id)}"${purchasable ? '' : ' disabled'}>${purchasable ? 'Add To Cart' : p.status === 'coming_soon' ? 'Coming Soon' : 'Unavailable'}</button><div class="shop-action-status" data-shop-action-status aria-live="polite">${location === 'detail' && !purchasable ? 'Purchasing is not active for this item.' : ''}</div>`;
   }
 
-  function galleryHtml(p, mainId){
-    const gallery = galleryImages(p);
-    const thumbs = gallery.length > 1
-      ? `<div class="shop-gallery-thumbs" role="list">${gallery.map((src, i) => `<button type="button" role="listitem" class="shop-gallery-thumb${i === 0 ? ' active' : ''}" data-gallery-image="${esc(assetUrl(src))}" aria-label="Show image ${i + 1} of ${gallery.length}"${imageStyle(src)}></button>`).join('')}</div>` : '';
-    return `${thumbs}<div class="shop-detail-image" id="${mainId}" data-gallery-main${imageStyle(gallery[0] || '')}>${gallery.length ? '' : coverCardHtml(p)}</div>`;
-  }
   function openQuickView(id, message = ''){
     const p = productById(id);
     const dialog = document.getElementById('shopQuickViewDialog');
     const wrap = document.getElementById('shopQuickViewContent');
     if(!p || !dialog || !wrap) return;
     wrap.dataset.productId = p.id;
-    const note = availabilityNote(p);
-    wrap.innerHTML = `<div class="shop-quick-grid"><div class="shop-quick-gallery${galleryImages(p).length > 1 ? ' has-thumbs' : ''}">${galleryHtml(p, 'shopQuickMain')}</div><div class="shop-quick-copy"><h2 id="shopQuickViewTitle">${esc(p.title)}</h2><p class="shop-quick-price">${esc(money(p.priceCents))}</p>${note ? `<p class="shop-detail-mark">${esc(note)}</p>` : ''}${productControlHtml(p, 'quick')}<a class="shop-text-link" href="${base}shop/product.html?id=${encodeURIComponent(p.id)}">View Full Item</a></div></div>`;
+    wrap.innerHTML = `<div class="shop-quick-grid"><div class="shop-quick-image"${imageStyle(p.image)}>${p.image ? '' : coverCardHtml(p)}</div><div class="shop-quick-copy"><span class="shop-micro">${esc(categoryLabel(p.category))}</span><h2 id="shopQuickViewTitle">${esc(p.title)}</h2><p class="shop-quick-price">${esc(money(p.priceCents))} <span>·</span> ${esc(formatLabel(p.type))}</p><p>${esc(p.description || 'Product details will be added by the ministry owner.')}</p>${productControlHtml(p, 'quick')}<a class="shop-text-link" href="${base}shop/product.html?id=${encodeURIComponent(p.id)}">View Full Details ↗</a></div></div>`;
     if(message) wrap.querySelector('[data-shop-action-status]').textContent = message;
-    // Previous / next only make sense on the collection page.
-    const list = document.getElementById('shopProductGrid') ? sortedFilteredProducts().map(x => x.id) : [];
-    dialog.querySelectorAll('[data-quick-step]').forEach(btn => { btn.hidden = list.length < 2 || !list.includes(p.id); });
     if(!dialog.open) dialog.showModal();
   }
-  function stepQuickView(step){
-    const list = sortedFilteredProducts().map(x => x.id);
-    const current = document.getElementById('shopQuickViewContent')?.dataset.productId;
-    const i = list.indexOf(current);
-    if(i < 0 || list.length < 2) return;
-    openQuickView(list[(i + step + list.length) % list.length]);
+
+  function accordionItemHtml(title, bodyHtml){
+    return `<details class="shop-accordion-item"><summary>${esc(title)}<span class="shop-accordion-icon" aria-hidden="true"></span></summary><div class="shop-accordion-body">${bodyHtml}</div></details>`;
   }
 
   function renderProductDetail(){
@@ -526,20 +605,27 @@ export function initShopSystem(context){
     wrap.dataset.productId = p.id;
     document.title = p.title + ' | The Unveiled Assembly';
     const description = p.description || 'Product details will be added by the ministry owner.';
-    const included = p.included.length ? `<ul>${p.included.map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : '';
-    const note = availabilityNote(p);
-    wrap.innerHTML = `<nav class="shop-detail-breadcrumb" aria-label="Breadcrumb"><a href="${base}shop/">SHOP</a><span aria-hidden="true">›</span><span aria-current="page">${esc(p.title)}</span></nav>
-      <div class="shop-detail-layout">
-        <div class="shop-detail-gallery${galleryImages(p).length > 1 ? ' has-thumbs' : ''}">${galleryHtml(p, 'shopGalleryMain')}</div>
-        <div class="shop-detail-info">
-          <h1>${esc(p.title)}</h1>
-          ${p.subtitle ? `<p class="shop-detail-subtitle">${esc(p.subtitle)}</p>` : ''}
-          <p class="shop-detail-priceline">${esc(money(p.priceCents))}</p>
-          ${note ? `<p class="shop-detail-mark">${esc(note)}</p>` : ''}
-          <div class="shop-detail-description"><p>${esc(description)}</p>${included}${p.delivery ? `<p>${esc(p.delivery)}</p>` : ''}</div>
-          ${productControlHtml(p, 'detail')}
-        </div>
-      </div>`;
+    const includedHtml = p.included.length ? `<ul>${p.included.map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : `<p>Details will be added by the ministry owner.</p>`;
+    const deliveryText = p.delivery || (p.type === 'digital'
+      ? 'Secure delivery details will be provided when this resource is released.'
+      : 'Shipping details will be provided when this item is released.');
+    const accordion = p.type === 'digital'
+      ? accordionItemHtml('Description', `<p>${esc(description)}</p>`) +
+        accordionItemHtml('What’s Included', includedHtml) +
+        accordionItemHtml('Download & Access', `<p>${esc(deliveryText)}</p>`)
+      : accordionItemHtml('Description', `<p>${esc(description)}</p>`) +
+        accordionItemHtml('Product Details', includedHtml) +
+        accordionItemHtml('Shipping & Returns', `<p>${esc(deliveryText)}</p>`);
+    wrap.innerHTML = `<div class="shop-detail-breadcrumb"><a href="${base}shop/">Shop</a><span>/</span>${p.collection ? `<a href="${base}shop/?collection=${encodeURIComponent(p.collection)}">${esc(p.collection)}</a>` : `<span>${esc(categoryLabel(p.category))}</span>`}</div>
+      <h1>${esc(p.title)}</h1>
+      <p class="shop-detail-priceline">${esc(money(p.priceCents))} <span>·</span> ${esc(formatLabel(p.type))}</p>
+      <div class="shop-detail-rule"></div>
+      <div class="shop-detail-image"${imageStyle(p.image)}>${p.image ? '' : coverCardHtml(p)}</div>
+      <p class="shop-detail-description">${esc(description)}</p>
+      <p class="shop-detail-access-line">${esc(accessLineLabel(p.type))}</p>
+      ${productControlHtml(p, 'detail')}
+      <div class="shop-detail-rule"></div>
+      <div class="shop-accordion">${accordion}</div>`;
   }
 
   function wirePublic(){
@@ -552,6 +638,13 @@ export function initShopSystem(context){
     document.getElementById('shopCategoryButtons')?.addEventListener('click', event => {
       const btn = event.target.closest('[data-shop-category]'); if(!btn) return;
       publicFilter = btn.dataset.shopCategory;
+      document.querySelectorAll('[data-shop-category]').forEach(node => node.classList.toggle('active', node === btn));
+      if(filter) filter.value = publicFilter;
+      renderCollection();
+    });
+    document.addEventListener('click', event => {
+      const chip = event.target.closest('[data-shop-collection]'); if(!chip) return;
+      publicCollection = chip.dataset.shopCollection;
       renderCollection();
     });
     document.getElementById('shopHeroButton')?.addEventListener('click', event => {
@@ -568,16 +661,11 @@ export function initShopSystem(context){
     document.getElementById('shopContinueShopping')?.addEventListener('click', () => setCartOpen(false));
     document.getElementById('shopEmptyCart')?.addEventListener('click', () => { cart = []; saveCart(); });
     document.getElementById('shopCheckoutBtn')?.addEventListener('click', startCheckout);
+    document.getElementById('shopDiscountForm')?.addEventListener('submit', applyDiscount);
     document.getElementById('shopQuickViewClose')?.addEventListener('click', () => document.getElementById('shopQuickViewDialog')?.close());
-    document.querySelectorAll('[data-quick-step]').forEach(btn => btn.addEventListener('click', () => stepQuickView(Number(btn.dataset.quickStep))));
-    document.getElementById('shopAddedClose')?.addEventListener('click', () => setAddedOpen(false));
-    document.getElementById('shopAddedBackdrop')?.addEventListener('click', () => setAddedOpen(false));
-    document.getElementById('shopAddedViewCart')?.addEventListener('click', () => { setAddedOpen(false); setCartOpen(true); });
-    document.getElementById('shopAddedCheckout')?.addEventListener('click', () => { setAddedOpen(false); setCartOpen(true); startCheckout(); });
     document.getElementById('shopQuickViewDialog')?.addEventListener('click', event => { if(event.target === event.currentTarget) event.currentTarget.close(); });
-    document.addEventListener('keydown', event => { if(event.key === 'Escape'){ setAddedOpen(false); setCartOpen(false); } });
+    document.addEventListener('keydown', event => { if(event.key === 'Escape') setCartOpen(false); });
     document.addEventListener('click', event => {
-      if(event.target.closest('[data-cart-continue]') && document.getElementById('shopProductGrid')){ event.preventDefault(); setCartOpen(false); return; }
       const quick = event.target.closest('[data-quick-view]');
       if(quick){ openQuickView(quick.dataset.quickView); return; }
       const add = event.target.closest('[data-add-to-cart]');
@@ -589,10 +677,9 @@ export function initShopSystem(context){
       }
       const gallery = event.target.closest('[data-gallery-image]');
       if(gallery){
-        const box = gallery.closest('.shop-detail-gallery, .shop-quick-gallery') || document;
-        const main = box.querySelector('[data-gallery-main]');
+        const main = document.getElementById('shopGalleryMain');
         if(main) main.style.backgroundImage = `url("${gallery.dataset.galleryImage.replace(/"/g, '%22')}")`;
-        box.querySelectorAll('[data-gallery-image]').forEach(node => node.classList.toggle('active', node === gallery));
+        document.querySelectorAll('[data-gallery-image]').forEach(node => node.classList.toggle('active', node === gallery));
         return;
       }
       const cartLine = event.target.closest('[data-cart-key]');
@@ -611,11 +698,13 @@ export function initShopSystem(context){
   async function loadPublic(){
     if(!DEMO_MODE && (document.body.dataset.page === 'shop' || document.body.dataset.page === 'shop-product')){
       const { collection, query, where, getDocs, doc, getDoc } = firestore;
-      const [publishedSnap, comingSnap, settingsSnap] = await Promise.all([
+      const [publishedSnap, comingSnap, settingsSnap, storeSnap] = await Promise.all([
         getDocs(query(collection(db, 'shopProducts'), where('status', '==', 'published'))),
         getDocs(query(collection(db, 'shopProducts'), where('status', '==', 'coming_soon'))),
-        getDoc(doc(db, 'shopSettings', 'public'))
+        getDoc(doc(db, 'shopSettings', 'public')),
+        getDoc(doc(db, 'shopSettings', 'store')).catch(() => null)
       ]);
+      if(storeSnap && storeSnap.exists()) store = { ...DEFAULT_STORE, ...storeSnap.data() };
       const found = [];
       publishedSnap.forEach(snapshot => found.push(normalizeProduct({ id: snapshot.id, ...snapshot.data() })));
       comingSnap.forEach(snapshot => found.push(normalizeProduct({ id: snapshot.id, ...snapshot.data() })));
@@ -625,36 +714,46 @@ export function initShopSystem(context){
     renderPublic();
   }
 
-  function renderPublic(){ renderCollection(); renderProductDetail(); }
+  function renderPublic(){ renderCollection(); renderProductDetail(); syncDiscountField(); renderCart(); }
+  function syncDiscountField(){
+    const usable = discountsUsable();
+    ['shopDiscountInput', 'shopDiscountApply'].forEach(id => { const node = document.getElementById(id); if(node) node.disabled = !usable; });
+    if(!usable) appliedDiscount = null;
+  }
 
-  function ownerTabEmpty(title, message){ return `<div class="store-empty-state"><span class="shop-micro">${esc(title)}</span><h4>${esc(message)}</h4><p>This area is prepared in the owner portal, but it will remain inactive until its required secure integration is connected.</p></div>`; }
-
+  // Owner Portal → Resources Shop. Products, Inventory and Shop
+  // Appearance are rendered here; Digital Files and Download Access by
+  // digital-library.js; Overview, Orders, Collections, Customers,
+  // Discounts, Reports and Settings by shop-admin.js.
+  const OWNER_TABS = [['overview','Overview'],['products','Products'],['orders','Orders'],['files','Digital Files'],['collections','Collections'],['customers','Customers'],['discounts','Discounts'],['reports','Reports'],['settings','Store Settings']];
   function ownerShellHtml(){
-    return `<div class="admin-panel-head"><div><span class="portal-label">Store Management</span><p class="admin-panel-intro">Create and organize the public collection. Publishing controls visibility only—checkout and real transactions remain off.</p></div><div class="admin-panel-head-actions"><a class="admin-btn-ghost" href="${base}shop/" target="_blank" rel="noopener">Preview Shop ↗</a></div></div>
+    return `<div class="admin-panel-head"><div><span class="portal-label">Resources Shop</span><p class="admin-panel-intro">Study guides, mini books and PDFs — products, orders, files, customers, discounts and reports. Payments and download access are decided on the server, never in this page.</p></div><div class="admin-panel-head-actions"><a class="admin-btn-ghost" href="${base}shop/" target="_blank" rel="noopener">Preview Shop ↗</a></div></div>
+      <div class="rs-mode-bar" id="ownerStoreModeBar"></div>
       <div class="admin-tabs store-tabs" id="ownerStoreTabs" role="tablist">
-        ${[['overview','Overview'],['products','Products'],['files','Digital Files'],['orders','Orders'],['inventory','Inventory'],['appearance','Shop Appearance'],['discounts','Discounts'],['settings','Settings']].map(([id,label], index) => `<button type="button" class="admin-tab${index === 0 ? ' active' : ''}" data-store-tab="${id}">${label}</button>`).join('')}
+        ${OWNER_TABS.map(([id,label], index) => `<button type="button" class="admin-tab${index === 0 ? ' active' : ''}" data-store-tab="${id}">${label}</button>`).join('')}
       </div>
       <div data-store-panel="overview"><div id="ownerStoreOverview"></div></div>
-      <div data-store-panel="products" hidden><div class="store-products-head"><div><h4>Products</h4><p>Create, edit, preview, and control what appears publicly.</p></div><button class="admin-btn-solid" type="button" id="ownerStoreNewProduct">Create Product</button></div><div id="ownerStoreProductsList"></div><div id="ownerStoreProductEditor"></div></div>
+      <div data-store-panel="products" hidden><div class="store-products-head"><div><h4>Products &amp; Study Guides</h4><p>Create and edit resources. Draft and Archived products can’t be bought; customers who already bought them keep their access.</p></div><button class="admin-btn-solid" type="button" id="ownerStoreNewProduct">Create Product</button></div><div id="ownerStoreProductsList"></div><div id="ownerStoreProductEditor"></div><div id="ownerStoreInventory" class="rs-subsection"></div></div>
+      <div data-store-panel="orders" hidden><div id="ownerShopOrders"></div><div class="rs-subsection"><div id="ownerDigitalOrders"></div></div></div>
       <div data-store-panel="files" hidden><div id="ownerDigitalFiles"></div></div>
-      <div data-store-panel="orders" hidden><div id="ownerDigitalOrders"></div></div>
-      <div data-store-panel="inventory" hidden><div id="ownerStoreInventory"></div></div>
-      <div data-store-panel="appearance" hidden><div id="ownerStoreAppearance"></div></div>
-      <div data-store-panel="discounts" hidden>${ownerTabEmpty('Discounts', 'Shop discounts will follow verified checkout.')}</div>
-      <div data-store-panel="settings" hidden>${ownerTabEmpty('Settings', 'Payments, taxes, shipping, and receipts are not configured.')}</div>`;
+      <div data-store-panel="collections" hidden><div id="ownerShopCollections"></div></div>
+      <div data-store-panel="customers" hidden><div id="ownerShopCustomers"></div></div>
+      <div data-store-panel="discounts" hidden><div id="ownerShopDiscounts"></div></div>
+      <div data-store-panel="reports" hidden><div id="ownerShopReports"></div></div>
+      <div data-store-panel="settings" hidden><div id="ownerShopSettings"></div><div class="rs-subsection"><div id="ownerStoreAppearance"></div></div></div>`;
   }
 
-  function renderOwnerOverview(){
-    const wrap = document.getElementById('ownerStoreOverview'); if(!wrap) return;
-    const counts = { published: 0, coming_soon: 0, draft: 0, archived: 0 };
-    products.forEach(p => { if(counts[p.status] !== undefined) counts[p.status] += 1; });
-    wrap.innerHTML = `<div class="admin-stat-row store-stat-row"><div class="admin-stat-tile"><span>Published</span><strong>${counts.published}</strong></div><div class="admin-stat-tile"><span>Coming Soon</span><strong>${counts.coming_soon}</strong></div><div class="admin-stat-tile"><span>Drafts</span><strong>${counts.draft}</strong></div><div class="admin-stat-tile"><span>Archived</span><strong>${counts.archived}</strong></div></div><div class="store-boundary-note"><strong>Storefront only—payments remain off.</strong><p>Publishing a product makes its page visible. It does not create a checkout, charge a customer, generate an order, or unlock a digital file.</p></div>`;
-  }
+  function renderOwnerOverview(){ if(context.onOwnerOverview) context.onOwnerOverview(); }
 
   function renderOwnerProducts(){
     const wrap = document.getElementById('ownerStoreProductsList'); if(!wrap) return;
     const ordered = [...products].sort((a,b) => a.title.localeCompare(b.title));
-    wrap.innerHTML = ordered.length ? ordered.map(p => `<article class="store-product-row" data-store-product-id="${esc(p.id)}" data-product-status="${esc(p.status)}"><div class="store-product-thumb"${imageStyle(p.image)}></div><div><span>${esc(typeLabel(p.type))} · ${esc(categoryLabel(p.category))}</span><strong>${esc(p.title)}</strong><p>${esc(money(p.priceCents))}</p></div><span class="admin-status-pill ${p.status === 'published' ? 'published' : 'draft'}">${esc(statusLabel(p.status))}</span><button class="admin-btn-ghost" type="button" data-store-edit="${esc(p.id)}">Edit</button></article>`).join('') : '<p class="admin-hint">No products have been created yet.</p>';
+    const fileState = context.getFileState ? context.getFileState() : null;
+    wrap.innerHTML = ordered.length ? ordered.map(p => {
+      const hasFile = fileState ? !!(fileState[p.id] && (fileState[p.id].storagePath || fileState[p.id].previewFileName)) : undefined;
+      const missing = p.isPlaceholder ? [] : missingProductInputs(p, hasFile);
+      return `<article class="store-product-row" data-store-product-id="${esc(p.id)}" data-product-status="${esc(p.status)}"><div class="store-product-thumb"${imageStyle(p.image)}></div><div><span>${esc(typeLabel(p.type))} · ${esc(categoryLabel(p.category))}${p.collection ? ' · ' + esc(p.collection) : ''}</span><strong>${esc(p.title)}${p.testOnly ? ' <span class="admin-status-pill pending">Test only</span>' : ''}</strong><p>${esc(money(p.priceCents))}</p>${missing.length ? `<p class="rs-needs-input" data-needs-input>Needs your input: ${esc(missing.join(' · '))}</p>` : ''}</div><span class="admin-status-pill ${p.status === 'published' ? 'published' : p.status === 'archived' ? 'cancelled' : 'draft'}">${esc(statusLabel(p.status))}</span><button class="admin-btn-ghost" type="button" data-store-edit="${esc(p.id)}">Edit</button></article>`;
+    }).join('') : '<p class="admin-hint">No products have been created yet.</p>';
   }
 
   function storeProductPreviewHtml(p){
@@ -681,9 +780,9 @@ export function initShopSystem(context){
         <div class="booking-grid">
           <div class="booking-field full"><label>Product Title</label><input id="storeProductTitle" value="${esc(isNew ? '' : p.title)}" required /></div>
           <div class="booking-field"><label>Category</label><select id="storeProductCategory"><option value="digital"${p.category === 'digital' ? ' selected' : ''}>Digital Study Resources</option><option value="books"${p.category === 'books' ? ' selected' : ''}>Physical Study Books</option><option value="apparel"${p.category === 'apparel' ? ' selected' : ''}>Apparel &amp; Accessories</option></select></div>
-          <div class="booking-field"><label>Collection</label><input id="storeProductCollection" value="${esc(p.collection)}" placeholder="e.g. Study Resources" /></div>
-          <div class="booking-field"><label>Price (USD)</label><input id="storeProductPrice" type="number" min="0" step="0.01" value="${p.priceCents === null ? '' : (p.priceCents/100).toFixed(2)}" placeholder="Leave blank until approved" /></div>
-          <div class="booking-field full"><label>Short Description</label><textarea id="storeProductDescription" rows="4">${esc(p.description)}</textarea></div>
+          <div class="booking-field"><label for="storeProductCollection">Collection</label><input id="storeProductCollection" list="storeCollectionOptions" value="${esc(p.collection)}" placeholder="Choose or type a collection" /><datalist id="storeCollectionOptions">${(store.collections || []).map(c => `<option value="${esc(c.name)}"></option>`).join('')}</datalist></div>
+          <div class="booking-field"><label>Price (USD)</label><input id="storeProductPrice" type="number" min="0" step="0.01" value="${p.priceCents === null ? '' : (p.priceCents/100).toFixed(2)}" placeholder="Needs your input — leave blank until approved" /><small class="admin-hint">Changing the price only affects future purchases. Past orders keep what the customer paid.</small></div>
+          <div class="booking-field full"><label>Short Description</label><textarea id="storeProductDescription" rows="4" placeholder="Needs your input">${esc(p.description)}</textarea></div>
         </div>
       </div>
 
@@ -708,11 +807,13 @@ export function initShopSystem(context){
           <div class="booking-field"><label>Stock (physical only)</label><input id="storeProductStock" type="number" min="0" step="1" value="${p.stock === null ? '' : p.stock}" /></div>
           <label class="admin-checkbox-field"><input id="storeProductTrackInventory" type="checkbox"${p.trackInventory ? ' checked' : ''} /> Track physical inventory</label>
           <label class="admin-checkbox-field"><input id="storeProductFeatured" type="checkbox"${p.featured ? ' checked' : ''} /> Feature this product</label>
+          <label class="admin-checkbox-field"><input id="storeProductTestOnly" type="checkbox"${p.testOnly ? ' checked' : ''} /> Test product — only visible and buyable in the private test sandbox, never on the public site</label>
           <div class="booking-field full"><label>Additional Gallery Image URLs (one per line)</label><textarea id="storeProductImages" rows="3">${esc(p.images.join('\n'))}</textarea></div>
         </div>
       </details>
 
-      <div class="store-save-actions"><button type="button" class="admin-btn-ghost" id="ownerStoreSaveDraftBtn" data-store-save-status="draft">Save Draft</button><button type="button" class="admin-btn-ghost" data-store-save-status="coming_soon">Mark Coming Soon</button><button type="button" class="admin-btn-solid" id="ownerStorePublishBtn" data-store-save-status="published">Publish</button>${isNew ? '' : '<button type="button" class="admin-btn-ghost store-archive" data-store-save-status="archived">Archive</button>'}</div><div class="form-status" id="ownerStoreProductStatus" role="status" aria-live="polite"></div></form>`;
+      <p class="admin-hint rs-status-help"><strong>Draft</strong> — hidden, can’t be bought. <strong>Coming Soon</strong> — visible, can’t be bought. <strong>Active</strong> — visible and for sale. <strong>Archived</strong> — hidden, can’t be bought; past buyers keep access.</p>
+      <div class="store-save-actions"><button type="button" class="admin-btn-ghost" id="ownerStoreSaveDraftBtn" data-store-save-status="draft">Save Draft</button><button type="button" class="admin-btn-ghost" data-store-save-status="coming_soon">Mark Coming Soon</button><button type="button" class="admin-btn-solid" id="ownerStorePublishBtn" data-store-save-status="published">Set Active</button>${isNew ? '' : '<button type="button" class="admin-btn-ghost store-archive" data-store-save-status="archived">Archive</button>'}</div><div class="form-status" id="ownerStoreProductStatus" role="status" aria-live="polite"></div></form>`;
   }
 
   function renderOwnerInventory(){
@@ -729,10 +830,18 @@ export function initShopSystem(context){
   function renderAdmin(){
     const root = document.getElementById('ownerStoreRoot'); if(!root) return;
     if(!root.dataset.ready){ root.innerHTML = ownerShellHtml(); root.dataset.ready = 'true'; wireAdmin(); }
-    renderOwnerOverview(); renderOwnerProducts(); renderOwnerInventory(); renderOwnerAppearance();
+    renderOwnerProducts(); renderOwnerInventory(); renderOwnerAppearance();
     if(context.onOwnerRender) context.onOwnerRender();
+    renderOwnerOverview();
   }
 
+  // The stored record. testOnly is only written when it is (or was) on,
+  // so ordinary products save the same fields as before.
+  function productRecord(product, previous){
+    const record = { ...product };
+    if(!record.testOnly && !(previous && previous.testOnly)) delete record.testOnly;
+    return record;
+  }
   function slugId(title){
     const slug = text(title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 56) || 'product';
     return slug + '-' + Date.now().toString(36);
@@ -760,7 +869,8 @@ export function initShopSystem(context){
       tags: document.getElementById('storeProductTags').value,
       trackInventory: document.getElementById('storeProductTrackInventory').checked,
       stock: document.getElementById('storeProductStock').value,
-      isPlaceholder: current?.isPlaceholder || false
+      isPlaceholder: current?.isPlaceholder || false,
+      testOnly: document.getElementById('storeProductTestOnly').checked
     });
   }
 
@@ -769,7 +879,8 @@ export function initShopSystem(context){
     const title = document.getElementById('storeProductTitle')?.value.trim();
     if(!title){ statusNode.textContent = 'Add a product title first.'; return; }
     const product = editorProduct(status);
-    if(status === 'published' && product.priceCents === null){ statusNode.textContent = 'Add an approved price before publishing. Use Coming Soon if pricing is not final.'; return; }
+    if(status === 'published' && product.priceCents === null){ statusNode.textContent = 'Add an approved price before setting this Active. Use Coming Soon if pricing is not final.'; return; }
+    if(status === 'archived' && !window.confirm('Archive “' + product.title + '”? It leaves the Shop and can’t be bought. Customers who already bought it keep their downloads.')) return;
     statusNode.textContent = 'Saving…';
     try {
       if(DEMO_MODE){
@@ -778,13 +889,14 @@ export function initShopSystem(context){
         saveDemoProducts();
       } else {
         const { doc, setDoc, serverTimestamp } = firestore;
-        await setDoc(doc(db, 'shopProducts', product.id), { ...product, updatedAt: serverTimestamp() }, { merge: true });
+        await setDoc(doc(db, 'shopProducts', product.id), { ...productRecord(product, productById(product.id)), updatedAt: serverTimestamp() }, { merge: true });
         const index = products.findIndex(p => p.id === product.id);
         if(index >= 0) products[index] = product; else products.push(product);
       }
       editingProductId = product.id;
-      statusNode.textContent = statusLabel(status) + ' saved. Publishing changes visibility only; checkout is still off.';
+      statusNode.textContent = statusLabel(status) + ' saved.' + (status === 'published' ? ' Purchases are confirmed on the server; a digital product also needs its PDF.' : status === 'archived' ? ' Existing customers keep their access.' : '');
       renderOwnerOverview(); renderOwnerProducts(); renderOwnerInventory();
+      if(context.onProductsChanged) context.onProductsChanged();
     } catch (err) { statusNode.textContent = 'Could not save this product. Please try again.'; }
   }
 
@@ -841,6 +953,7 @@ export function initShopSystem(context){
   function showStoreTab(tab){
     document.querySelectorAll('#ownerStoreTabs [data-store-tab]').forEach(button => button.classList.toggle('active', button.dataset.storeTab === tab));
     document.querySelectorAll('[data-store-panel]').forEach(panel => { panel.hidden = panel.dataset.storePanel !== tab; });
+    if(context.onStoreTab) context.onStoreTab(tab);
   }
   function wireAdmin(){
     document.getElementById('ownerStoreTabs').addEventListener('click', event => { const button = event.target.closest('[data-store-tab]'); if(button) showStoreTab(button.dataset.storeTab); });
@@ -849,17 +962,68 @@ export function initShopSystem(context){
     document.getElementById('ownerStoreAppearance').addEventListener('submit', event => { if(event.target.id === 'ownerStoreAppearanceForm') saveAppearance(event); });
   }
 
+  // The owner asked for "Concealed" to exist as a draft. Created once,
+  // only if no product with that title exists yet; nothing about it is
+  // invented — price, description, cover and PDF stay empty and are
+  // flagged "Needs your input".
+  async function ensureConcealedDraft(){
+    if(products.some(p => /^concealed$/i.test(p.title.trim()))) return;
+    const draft = normalizeProduct(CONCEALED_DRAFT);
+    if(DEMO_MODE){ products.push(draft); saveDemoProducts(); return; }
+    const { doc, getDoc, setDoc, serverTimestamp } = firestore;
+    // Don't overwrite a record that exists but is unreadable as a product.
+    const existing = await getDoc(doc(db, 'shopProducts', draft.id));
+    if(existing.exists()) return;
+    await setDoc(doc(db, 'shopProducts', draft.id), { ...productRecord(draft, null), updatedAt: serverTimestamp() });
+    products.push(draft);
+  }
   async function loadAdmin(){
-    if(DEMO_MODE){ adminLoaded = true; renderAdmin(); return; }
+    if(DEMO_MODE){
+      store = { ...DEFAULT_STORE, ...(storageGet(DEMO_STORE_KEY, {}) || {}) };
+      await ensureConcealedDraft();
+      adminLoaded = true; renderAdmin(); return;
+    }
     const { collection, getDocs, doc, getDoc } = firestore;
-    const [productSnap, settingsSnap] = await Promise.all([getDocs(collection(db, 'shopProducts')), getDoc(doc(db, 'shopSettings', 'public'))]);
+    const [productSnap, settingsSnap, storeSnap] = await Promise.all([
+      getDocs(collection(db, 'shopProducts')), getDoc(doc(db, 'shopSettings', 'public')),
+      // Readable once the Resources Shop rules are deployed.
+      getDoc(doc(db, 'shopSettings', 'store')).catch(() => null)
+    ]);
     products = []; productSnap.forEach(snapshot => products.push(normalizeProduct({ id: snapshot.id, ...snapshot.data() })));
     if(settingsSnap.exists()) settings = { ...DEFAULT_SETTINGS, ...settingsSnap.data() };
+    if(storeSnap && storeSnap.exists()) store = { ...DEFAULT_STORE, ...storeSnap.data() };
+    try { await ensureConcealedDraft(); } catch (err) { console.error('[shop] could not create the Concealed draft', err); }
     adminLoaded = true; renderAdmin();
+  }
+  // Saves Resources Shop store settings (pause + collections).
+  async function saveStore(next){
+    const value = {
+      purchasesPaused: Boolean(next.purchasesPaused),
+      pausedMessage: text(next.pausedMessage).slice(0, 400),
+      collections: (Array.isArray(next.collections) ? next.collections : []).slice(0, 40).map(c => ({ name: text(c.name).slice(0, 120), description: text(c.description).slice(0, 600), visible: c.visible !== false })).filter(c => c.name)
+    };
+    if(DEMO_MODE) storageSet(DEMO_STORE_KEY, value);
+    else await firestore.setDoc(firestore.doc(db, 'shopSettings', 'store'), { ...value, updatedAt: firestore.serverTimestamp() });
+    store = { ...DEFAULT_STORE, ...value };
+    renderPublic();
+    return store;
+  }
+  // Moves every product in one collection to another name (rename) or
+  // to none (delete). Only the collection field changes.
+  async function moveCollection(from, to){
+    const affected = products.filter(p => p.collection === from);
+    for(const p of affected){
+      const next = normalizeProduct({ ...p, collection: to });
+      if(!DEMO_MODE) await firestore.setDoc(firestore.doc(db, 'shopProducts', p.id), { ...productRecord(next, p), updatedAt: firestore.serverTimestamp() }, { merge: true });
+      Object.assign(p, next);
+    }
+    if(DEMO_MODE) saveDemoProducts();
+    renderOwnerProducts();
+    return affected.length;
   }
 
   wireShared();
   renderPublic();
 
-  return { loadPublic, renderPublic, loadAdmin, renderAdmin, getProducts: () => products, openCart: () => setCartOpen(true), clearCart: () => { cart = []; saveCart(); }, isAdminLoaded: () => adminLoaded };
+  return { loadPublic, renderPublic, loadAdmin, renderAdmin, getProducts: () => products, getStore: () => store, saveStore, moveCollection, showStoreTab, openEditor: id => { showStoreTab('products'); openEditor(id); }, renderOwnerProducts, openCart: () => setCartOpen(true), clearCart: () => { cart = []; saveCart(); }, isAdminLoaded: () => adminLoaded };
 }
