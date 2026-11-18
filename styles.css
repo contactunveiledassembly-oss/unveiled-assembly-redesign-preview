@@ -4508,6 +4508,117 @@ dialog.detail-drawer:is(#classRegDetailDialog,#bookingDetailDialog,#personProfil
   outline:2px solid var(--owner-blue-text)!important;outline-offset:2px
 }
 
+/* =================================================================
+   Bookings → Availability workspace (avl-*)
+   ================================================================= */
+.avl{display:flex;flex-direction:column;gap:18px}
+.avl-toolbar{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.avl-schedule{display:flex;flex-direction:column;gap:6px;min-width:260px}
+.avl-schedule label{font-size:12.5px;font-weight:600;color:var(--owner-text-muted)}
+.portal-view[data-portal-view="owner"] .owner-content .avl-schedule select{min-width:280px;border-radius:var(--owner-radius-sm);font-weight:600}
+.avl-save-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.avl-dirty{font-size:13px;color:var(--owner-text-muted)}
+.avl-dirty.is-dirty{color:var(--owner-amber-text);font-weight:600}
+.avl-dirty.is-dirty::before{content:"●";margin-right:6px;color:var(--owner-amber)}
+.portal-view[data-portal-view="owner"] .avl-save{min-height:42px;padding:0 22px;font-size:14px}
+.avl-steps{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;counter-reset:avl;font-size:12.5px;color:var(--owner-text-muted)}
+.avl-steps li{counter-increment:avl;display:flex;align-items:center;gap:6px}
+.avl-steps li::before{content:counter(avl);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--owner-blue-soft);color:var(--owner-blue-text);font-weight:700;font-size:11px}
+.avl-workspace{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,1fr);gap:18px;align-items:start}
+.avl-panel{background:var(--owner-surface);border:1px solid var(--owner-border);border-radius:var(--owner-radius-lg);box-shadow:var(--owner-shadow);min-width:0}
+.avl-panel-head{padding:18px 22px 14px;border-bottom:1px solid var(--owner-hairline)}
+.avl-panel-head h4{margin:0 0 4px;font:600 16px var(--sans);color:var(--owner-text);display:flex;align-items:center;gap:8px}
+.avl-panel-head p{margin:0;font-size:13px;color:var(--owner-text-muted);line-height:1.5}
+.avl-step-num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--owner-blue);color:#fff;font-size:11.5px;font-weight:700}
+.avl-panel-body{padding:8px 22px 20px}
+/* weekly rows */
+.avl-week{display:flex;flex-direction:column}
+.avl-day{display:grid;grid-template-columns:140px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--owner-hairline);min-height:62px}
+.avl-day:last-child{border-bottom:0}
+.avl-day-name{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;color:var(--owner-text)}
+.avl-switch{position:relative;flex:0 0 auto;width:38px;height:22px;border-radius:999px;border:1px solid var(--owner-border-strong);background:var(--owner-surface-sunken);padding:0;cursor:pointer;transition:background-color .16s var(--owner-ease),border-color .16s var(--owner-ease)}
+.avl-switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--owner-border-strong);transition:transform .16s var(--owner-ease),background-color .16s var(--owner-ease)}
+.avl-switch[aria-checked="true"]{background:var(--owner-blue);border-color:var(--owner-blue)}
+.avl-switch[aria-checked="true"]::after{background:#fff;transform:translateX(16px)}
+.avl-windows{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.avl-closed{font-size:13px;color:var(--owner-text-muted)}
+.avl-window{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--owner-control-border);border-radius:999px;background:var(--owner-surface);max-width:100%}
+.avl-window.is-other{border-style:dashed;opacity:.72}
+.avl-window-edit{border:0;background:none;padding:7px 4px 7px 13px;font:600 13px var(--sans);color:var(--owner-text);cursor:pointer;text-align:left;border-radius:999px 0 0 999px;min-width:0}
+.avl-window-edit small{display:block;font-weight:500;font-size:11.5px;color:var(--owner-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.avl-window-edit:hover{color:var(--owner-blue-text)}
+.avl-window-remove{border:0;background:none;width:28px;height:28px;margin-right:4px;border-radius:50%;color:var(--owner-text-muted);font-size:15px;line-height:1;cursor:pointer}
+.avl-window-remove:hover{background:var(--owner-red-soft);color:var(--owner-red-text)}
+.avl-add{width:34px;height:34px;border-radius:50%;border:1px solid var(--owner-control-border);background:var(--owner-surface);color:var(--owner-blue-text);font-size:18px;line-height:1;cursor:pointer}
+.avl-add:hover{border-color:var(--owner-blue);background:var(--owner-blue-soft)}
+/* editors (the original forms, restyled) */
+.avl-editor{margin:14px 0 0;padding:16px 18px;border:1px solid var(--owner-border);border-radius:var(--owner-radius);background:var(--owner-surface-sunken)}
+.avl-editor-title{margin:0 0 12px;font:600 14px var(--sans);color:var(--owner-text)}
+.avl-editor form{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 14px!important;align-items:end}
+.avl-editor form .form-field{min-width:0!important;flex:none!important}
+.avl-editor form .avl-wide{grid-column:1/-1}
+.avl-editor-actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.avl-details{margin-top:14px}
+.avl-details>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--owner-blue-text);padding:6px 0}
+/* session-type bubbles (checkbox labels) */
+.portal-view[data-portal-view="owner"] .sched-session-type-options{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px}
+.portal-view[data-portal-view="owner"] .sched-session-type-option{display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;border:1px solid var(--owner-control-border);border-radius:999px;background:var(--owner-surface);color:var(--owner-text);font-size:13px;font-weight:600;cursor:pointer;max-width:100%}
+.portal-view[data-portal-view="owner"] .sched-session-type-option span{white-space:nowrap}
+.portal-view[data-portal-view="owner"] .sched-session-type-option:has(input:checked){background:var(--owner-blue-soft);border-color:var(--owner-blue);color:var(--owner-blue-text)}
+.portal-view[data-portal-view="owner"] .sched-session-type-option:has(input:focus-visible){outline:2px solid var(--owner-blue-text);outline-offset:2px}
+/* month calendar */
+.avl-month{padding:16px 22px 6px}
+.avl-month-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.avl-month-head h5{margin:0;font:600 15px var(--sans);color:var(--owner-text)}
+.avl-month-nav{display:flex;gap:6px}
+.avl-month-nav button{width:34px;height:34px;border-radius:50%;border:1px solid var(--owner-control-border);background:var(--owner-surface);color:var(--owner-text);font-size:16px;cursor:pointer}
+.avl-month-nav button:hover{border-color:var(--owner-blue);color:var(--owner-blue-text)}
+.avl-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.avl-wd{text-align:center;font-size:11.5px;font-weight:600;color:var(--owner-text-muted);padding:4px 0}
+.avl-date{position:relative;aspect-ratio:1;max-height:48px;width:100%;border:0;border-radius:50%;background:transparent;color:var(--owner-text);font:600 13.5px var(--sans);cursor:pointer;display:grid;place-items:center}
+.avl-date.has-hours{background:var(--owner-blue-soft);color:var(--owner-blue-text)}
+.avl-date.is-blocked{color:var(--owner-red-text);background:var(--owner-red-soft);text-decoration:line-through}
+.avl-date.is-special::after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--owner-amber)}
+.avl-date.is-today{box-shadow:inset 0 0 0 1.5px var(--owner-border-strong)}
+.avl-date:hover:not(:disabled){box-shadow:inset 0 0 0 1.5px var(--owner-blue)}
+.avl-date[aria-pressed="true"]{background:var(--owner-blue);color:#fff;text-decoration:none}
+.avl-date:disabled{color:#9AAEC0;background:transparent;cursor:default;text-decoration:none}
+.avl-date.is-outside{visibility:hidden}
+.avl-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 22px 0;font-size:12px;color:var(--owner-text-muted)}
+.avl-legend span{display:inline-flex;align-items:center;gap:6px}
+.avl-legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.avl-legend .lg-hours{background:var(--owner-blue-soft);box-shadow:inset 0 0 0 1px var(--owner-blue-line)}
+.avl-legend .lg-special{background:var(--owner-amber)}
+.avl-legend .lg-blocked{background:var(--owner-red-soft);box-shadow:inset 0 0 0 1px var(--owner-red)}
+/* selected date */
+.avl-selected{margin:14px 22px 0;padding:16px;border:1px solid var(--owner-border);border-radius:var(--owner-radius);background:var(--owner-surface-sunken)}
+.avl-selected-label{font:400 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--owner-text-muted)}
+.avl-selected h5{margin:6px 0 4px;font:600 16px var(--sans);color:var(--owner-text)}
+.avl-selected-status{margin:0;font-size:13px;color:var(--owner-text-muted)}
+.avl-selected-status strong{color:var(--owner-text)}
+.avl-selected-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.avl-msg{margin:10px 0 0;font-size:12.5px;color:var(--owner-text-muted)}
+.avl-msg:empty{display:none}
+/* time slots */
+.avl-slots{padding:16px 22px 22px}
+.avl-slots-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.avl-slots-head h5{margin:0;font:600 14px var(--sans);color:var(--owner-text)}
+.avl-type-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.avl-chip{border:1px solid var(--owner-control-border);border-radius:999px;background:var(--owner-surface);color:var(--owner-text);padding:6px 12px;font:600 12.5px var(--sans);cursor:pointer}
+.avl-chip[aria-pressed="true"]{background:var(--owner-blue-soft);border-color:var(--owner-blue);color:var(--owner-blue-text)}
+.avl-slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.avl-slot{border:1px solid var(--owner-blue-line);border-radius:999px;background:var(--owner-surface);color:var(--owner-blue-text);padding:10px 6px;font:600 13px var(--sans);cursor:pointer}
+.avl-slot:hover{border-color:var(--owner-blue)}
+.avl-slot[aria-pressed="true"]{background:var(--owner-blue);border-color:var(--owner-blue);color:#fff}
+.avl-slots-empty{padding:14px;border-radius:var(--owner-radius-sm);background:var(--owner-surface-sunken);color:var(--owner-text-muted);font-size:13px}
+.avl-note{margin:10px 0 0;font-size:12.5px;color:var(--owner-text-muted)}
+.avl-note.is-warn{color:var(--owner-amber-text)}
+/* booking rules */
+.avl-rules-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px 18px;align-items:end}
+.avl-rules-grid .form-field{min-width:0!important;flex:none!important}
+.avl-pause{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--owner-text);cursor:pointer}
+.avl-pause input{width:18px;height:18px}
+.avl-moved-note{padding:12px 14px;border-radius:var(--owner-radius-sm);background:var(--owner-blue-soft);color:var(--owner-blue-text);font-size:13px;margin:4px 0 16px}
 
 /* ---------- Comfort: honour reduced-motion ---------- */
 @media (prefers-reduced-motion: reduce){
@@ -4559,7 +4670,19 @@ dialog.detail-drawer:is(#classRegDetailDialog,#bookingDetailDialog,#personProfil
   .avl-save-wrap{width:100%;justify-content:space-between}
   .avl-window-edit small{max-width:160px}
 }
-
+/* On Availability the toolbar's Save Schedule is the one primary action,
+   so the shared save bar (still used by Event Types / Blocked Dates) hides. */
+[data-owner-section="bookings"]:has([data-bookings-panel="availability"]:not([hidden])) #schedSaveBar{display:none!important}
+/* the public site's global section{padding:130px 5vw} must not reach these */
+.avl section,section.avl-panel{padding:0;overflow:visible;position:static}
+.avl-window-edit{white-space:nowrap}
+.portal-view[data-portal-view="owner"] .sched-session-type-option,
+.portal-view[data-portal-view="owner"] .sched-session-type-option span{text-transform:none;letter-spacing:0;font-family:var(--sans);width:auto;justify-self:start}
+.portal-view[data-portal-view="owner"] .sched-session-type-option input{margin:0}
+.avl-date{width:44px;height:44px;max-height:none;aspect-ratio:auto;justify-self:center}
+.avl-grid{row-gap:6px}
+.portal-view[data-portal-view="owner"] .avl :is(input:not([type=checkbox]),select){font-size:14px!important;min-height:40px;height:40px;padding:0 12px}
+@media(max-width:400px){.avl-date{width:38px;height:38px;font-size:13px}}
 .portal-view[data-portal-view="owner"] .admin-featured-badge{color:var(--owner-blue-text);background:var(--owner-blue-soft);border-color:var(--owner-blue-line);font-family:var(--sans);font-weight:600;font-size:11px}
 :is(.portal-view[data-portal-view="owner"],#teachingEditDialog,#mediaUseDialog,#prayerDetailDialog,#testimonyDetailDialog,#reviewDetailDialog) input[type=file]{
   background:var(--owner-field)!important;color:var(--owner-text)!important;border:1px dashed var(--owner-border-strong)!important;border-radius:var(--owner-radius-sm)!important;padding:8px!important;font:13px var(--sans)
@@ -4571,6 +4694,25 @@ dialog.detail-drawer:is(#classRegDetailDialog,#bookingDetailDialog,#personProfil
 /* Quick Actions adapt to the space they actually have (no squeezed labels) */
 .owner-quick-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))!important}
 
+/* ---- Availability: schedules, assignments, staged-change signals (2026-11-17) ---- */
+.avl-toolbar{position:sticky;top:0;z-index:6;background:var(--owner-surface);padding:12px 0 14px;border-bottom:1px solid var(--owner-hairline)}
+.avl-schedule{flex:1 1 420px}
+.avl-schedule>label{display:flex;align-items:center;gap:8px}
+.avl-schedule-row,.avl-schedule-name{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.avl-schedule-name[hidden]{display:none}
+.avl-schedule-name label{flex-basis:100%;font-size:12.5px;font-weight:600;color:var(--owner-text-muted)}
+.portal-view[data-portal-view="owner"] .owner-content .avl-schedule-name input{flex:1 1 220px;max-width:320px}
+.avl-dirty.is-dirty{padding:7px 14px;border-radius:999px;background:var(--owner-amber-soft);border:1px solid var(--owner-amber);color:var(--owner-amber-text)}
+.avl-assign{margin:16px 22px 0;padding:16px;border:1px solid var(--owner-border);border-radius:var(--owner-radius)}
+.avl-assign h5{margin:0 0 4px;font:600 14px var(--sans);color:var(--owner-text);display:flex;align-items:center;gap:8px}
+.avl-assign .admin-hint{margin:0 0 10px}
+.avl-advanced{grid-column:1/-1}
+.avl-advanced>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--owner-blue-text);padding:4px 0}
+.avl-advanced[open]>summary{margin-bottom:8px}
+.avl-date.is-unsaved{outline:2px dashed var(--owner-amber);outline-offset:-2px}
+.sched-unsaved-tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--owner-amber-soft);color:var(--owner-amber-text)!important;font-size:11px;font-weight:600}
+.portal-view[data-portal-view="owner"] .admin-tab.has-unsaved::after{content:"";display:inline-block;width:7px;height:7px;margin-left:7px;border-radius:50%;background:var(--owner-amber);vertical-align:middle}
+@media(max-width:820px){.avl-assign{margin-left:16px;margin-right:16px}.avl-toolbar{top:0}}
 
 /* Style-only release (2026-11-18): the live Owner Portal header still uses
    the original .portal-head markup, so give it the same light treatment
