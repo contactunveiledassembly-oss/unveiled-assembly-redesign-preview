@@ -5634,3 +5634,7 @@ body .shop-quick-view > button:focus-visible{outline:1px solid #000;outline-offs
   #bookingDialog .checkout-summary-content h2{font-size:22px;margin-bottom:12px}
 }
 @media (max-width:1100px){#bookingDialog #bookingStepStrip{margin-right:0}}
+
+/* Resources Shop → Products: "Add Planned Products" beside "Create Product" (2026-11-18). */
+.store-products-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center}
+#ownerStorePlannedStatus:empty{display:none}
