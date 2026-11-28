@@ -25,7 +25,7 @@
    holds everywhere except the header logo and two portal hero photos,
    both fixed the same day this rule was written down. */
 :root{
-  --black:#0a0a0a;
+  --black:#000000;     /* Nov 2026: seamless solid black site background (was #0a0a0a) */
   --black2:#000000;
   --charcoal:#141414;
   --panel:#111111;
@@ -52,16 +52,57 @@
      — never a body or heading font. The one remaining serif reference
      is a literal 'Playfair Display' used ONLY for the Teaching page's
      scripture pull-quote, kept as a rare, intentional accent. */
-  --font-display: 'Inter', -apple-system, 'Helvetica Neue', Arial, sans-serif;
-  --font-body: 'Inter', -apple-system, 'Helvetica Neue', Arial, sans-serif;
-  --font-ui: 'Inter', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  /* Nov 2026 typography refresh: the primary family is now Hanken
+     Grotesk (free, Google Fonts) — the closest open equivalent to the
+     light grotesque used on the reference About page. Inter stays
+     loaded for the Owner Portal only (see --font-owner). Courier Prime
+     remains the typewriter signature font. The full scale (weights,
+     sizes, tracking, line heights) lives in the "Global typography
+     system" block at the end of this file. */
+  --font-display: 'Hanken Grotesk', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Hanken Grotesk', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-ui: 'Hanken Grotesk', -apple-system, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'Courier Prime', 'Courier New', monospace;
+  --font-signature: var(--font-mono);
+  --font-owner: 'Inter', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+
+  --weight-thin: 250;      /* display + section headings */
+  --weight-light: 300;     /* body copy, nav, small headings */
+  --weight-regular: 400;   /* buttons, UI text */
+  --weight-bold: 700;      /* inline lead-in statements */
+
+  --text-xs: 11px;
+  --text-sm: 14.27px;
+  --text-base: 16px;
+  --text-lg: 17.73px;
+  --text-card: 16px;      /* text inside cards stays 16px at every width */
+  --text-h4: clamp(18px, 1.4vw, 21px);
+  --text-h3: clamp(21px, 1.95vw, 28px);
+  --text-h2: clamp(30px, 2.91vw, 42px);
+  --text-h1: clamp(38px, 3.99vw, 57.5px);
+  --text-display: clamp(44px, 5.6vw, 88px);
+
+  --tracking-display: .02em;
+  --tracking-body: .03em;
+  --tracking-nav: .08em;
+  --tracking-label: .14em;
+
+  --leading-display: 1.1;
+  --leading-heading: 1.17;
+  --leading-body: 1.4;
+
+  --space-section: 130px;  /* vertical padding of standard sections */
 
   --display: var(--font-display);
   --serif: var(--font-display);
   --sans: var(--font-body);
   --mono: var(--font-mono);
 }
+/* Desktop reading size 18px; tablet/phone stay 16px. Section spacing
+   tightens on smaller screens, as on the reference site. */
+@media (min-width:1024px){:root{--text-base:18px}}
+@media (max-width:1023px){:root{--space-section:96px}}
+@media (max-width:640px){:root{--space-section:80px}}
 
 /* Owner dashboard design system tokens (light theme: gray workspace,
    white cards, black sidebar). Declared right after :root, not deeper
@@ -330,6 +371,7 @@ section{padding:130px 5vw; position:relative; overflow:hidden}
 .cta-band{background:var(--black);position:relative;text-align:right}
 .cta-band .ghost-word{left:-2vw;bottom:-.12em;top:auto}
 .cta-band-inner{max-width:640px;margin-left:auto;position:relative;z-index:1}
+header.cta-band{padding-left:5vw;padding-right:5vw} /* Prayer hero: same side margins as every section */
 .cta-band h2{font-size:clamp(44px,6.5vw,86px)}
 .cta-band p{color:var(--stone);line-height:1.7;margin:26px 0 32px;max-width:480px;margin-left:auto}
 .cta-row{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap}
@@ -528,9 +570,10 @@ section{padding:130px 5vw; position:relative; overflow:hidden}
 .review-card:hover{background:var(--charcoal)}
 .review-card::before{
   content:"\201C";position:absolute;top:2px;right:24px;
-  font-family:var(--serif);font-size:84px;line-height:1;color:var(--gold);opacity:.16;pointer-events:none;
+  font-family:var(--serif);font-size:84px;line-height:1;color:var(--stone);opacity:.22;pointer-events:none;
 }
 .review-card span{color:var(--stone)}
+.review-card .review-stars{color:var(--ivory)}
 .review-card h4{color:var(--ivory);position:relative}
 .review-card p{color:var(--stone);position:relative}
 
@@ -3454,6 +3497,8 @@ body[data-page="give"] .gv-donate-panel{padding:78px 6vw}.gv-donate-image .give-
 
 @media(max-width:1080px){.give-feature{grid-template-columns:1fr}.give-feature-content{padding:68px 7vw 70px}.give-feature-media{min-height:480px;border-left:0;border-top:1px solid var(--line-dark)}.give-community-intro{grid-template-columns:1fr}.give-community-intro p{grid-column:1}.give-story-grid{grid-template-columns:1fr}.give-story-notes article{border-left:0}.give-story-image{min-height:480px}}
 @media(max-width:760px){body[data-page="give"] .gv-hero-content{padding:0 20px 55px}.give-feature-content{padding:52px 20px 58px}.give-feature-content h2{font-size:48px}.give-event-schedule{grid-template-columns:1fr;max-width:none}.give-event-schedule>div{padding:14px 0}.give-event-schedule>div+div{padding-left:0;border-left:0;border-top:1px solid var(--line-dark)}.give-event-schedule strong{white-space:normal}.give-event-location{max-width:none;padding:14px 0}.give-feature-media{min-height:390px}.give-community{padding:80px 20px}.give-community-intro{margin-bottom:40px}.give-story-image{min-height:410px}.give-story-media figcaption{flex-direction:column;gap:5px}.give-story-notes article{padding:28px}.give-closing{padding:90px 20px}.give-concept-label{max-width:calc(100% - 36px)}}
+/* Phone: keep the hero button clear of the "Concept imagery" tag. */
+@media(max-width:760px){body[data-page="give"] .gv-hero-content{padding-bottom:92px}body[data-page="give"] .gv-hero .give-concept-label,body[data-page="give"] .give-concept-label{max-width:calc(100% - 36px)}}
 @media(prefers-reduced-motion:reduce){.give-page-fade{display:none}body[data-page="give"] .reveal,body[data-page="give"] .gv-hero-media{opacity:1;transform:none;transition:none}}
 
 /* ---------- Signed-out member entrance — Sanctuary modal (Oct 2026) ---------- */
@@ -4539,3 +4584,300 @@ dialog.detail-drawer:is(#classRegDetailDialog,#bookingDetailDialog,#personProfil
 .portal-view[data-portal-view="owner"]>.portal-head .owner-header-btn{background:var(--owner-surface)!important;color:var(--owner-text)!important;border:1px solid var(--owner-control-border)!important;border-radius:var(--owner-radius-pill)!important}
 .portal-view[data-portal-view="owner"]>.portal-head .owner-header-btn:hover{border-color:var(--owner-blue)!important;color:var(--owner-blue-text)!important}
 .portal-view[data-portal-view="owner"]>.portal-head .owner-header-btn:focus-visible{outline:2px solid var(--owner-blue)!important;outline-offset:2px}
+
+
+/* =====================================================================
+   Global typography system (Nov 2026)
+   Modelled on the type treatment of a reference church About page:
+   thin uppercase headings, light grotesque body copy, bold uppercase
+   lead-ins, italic scripture references. All values come from the
+   font, weight, text, tracking and leading tokens in :root.
+
+   Scope: every public page, its header and footer. The Owner Portal,
+   owner dialogs and the owner report keep their own (Inter) styling,
+   and dialogs/forms keep their sizes. `html:not(#_ua)` only raises
+   specificity so these rules outrank older one-off page rules without
+   !important; the Shop page is excluded from heading sizes because its
+   storefront layout is matched separately.
+   ===================================================================== */
+
+/* Owner surfaces stay on Inter. */
+.portal-view[data-portal-view="owner"],
+:is(#teachingEditDialog,#teachingRegistrantsDialog,#classRegDetailDialog,#bookingDetailDialog,#personProfileDialog,#mediaUseDialog,#policyViewDialog,#prayerDetailDialog,#testimonyDetailDialog,#reviewDetailDialog,#rsRefundDialog),
+body[data-page="owner-report"]{
+  --font-display:var(--font-owner); --font-body:var(--font-owner); --font-ui:var(--font-owner);
+  --display:var(--font-owner); --serif:var(--font-owner); --sans:var(--font-owner);
+  font-family:var(--font-owner);
+}
+
+/* --- Headings: thin, uppercase, open tracking --- */
+html:not(#_ua) body:not([data-page="owner-report"]):not([data-page="shop"]) :is(h1,h2,h3,h4,h5,h6,.display,.teaching-display,.ub-teaching-display,.serif-heading):not(dialog *){
+  font-family:var(--font-display);
+  font-weight:var(--weight-thin);
+  text-transform:uppercase;
+  letter-spacing:var(--tracking-display);
+  line-height:var(--leading-heading);
+}
+html:not(#_ua) body:not([data-page="owner-report"]):not([data-page="shop"]) :is(h3,h4,h5,h6):not(dialog *){font-weight:var(--weight-light)}
+html:not(#_ua) body:not([data-page="owner-report"]):not([data-page="shop"]) :is(h1,h2,h3,h4,.display,.teaching-display,.ub-teaching-display,.serif-heading):not(dialog *) :is(em,i){font-weight:inherit;letter-spacing:inherit;text-transform:inherit}
+
+/* Heading scale (public pages except the Shop). */
+html:not(#_ua) body:not([data-page="owner-report"]):not([data-page="shop"]) h1:not(dialog *){font-size:var(--text-display);line-height:var(--leading-display)}
+html:not(#_ua) body:not([data-page="owner-report"]):not([data-page="shop"]) h2:not(dialog *){font-size:var(--text-h2)}
+html:not(#_ua) body:not([data-page="owner-report"]):not([data-page="shop"]) h3:not(dialog *){font-size:var(--text-h3)}
+html:not(#_ua) body:not([data-page="owner-report"]):not([data-page="shop"]) :is(h4,h5,h6):not(dialog *){font-size:var(--text-h4)}
+
+/* --- Body copy: light weight, slight tracking, steady leading --- */
+html:not(#_ua) body:not([data-page="owner-report"]):not([data-page="shop"]) :is(p,li,dd,blockquote,figcaption):not(dialog *){
+  font-weight:var(--weight-light);
+  letter-spacing:var(--tracking-body);
+  line-height:var(--leading-body);
+}
+html:not(#_ua) body:not([data-page="owner-report"]):not([data-page="shop"]) :is(p:not([class]),.ub-belief-intro,.intro-copy,.hero-sub,.teaching-hero-desc,.gv-hero-desc,.ub-family-hero-sub):not(dialog *){font-size:var(--text-base)}
+/* Card text stays compact so narrow columns keep a comfortable line length. */
+html:not(#_ua) body:not([data-page="owner-report"]):not([data-page="shop"]):not(#_ua2) :is([class*="card"],[class*="principle"],[class*="-step"],.give-story-notes article) p:not(dialog *){font-size:var(--text-card)}
+/* Standard sections use the shared spacing token (sections with their own padding keep it). */
+:where(body:not([data-page="shop"]):not([data-page="owner-report"])) section:not(dialog *){padding-top:var(--space-section);padding-bottom:var(--space-section)}
+
+/* Bold uppercase lead-ins for important statements inside copy. */
+html:not(#_ua) body:not([data-page="owner-report"]):not([data-page="shop"]) :is(p,li,blockquote) > :is(strong,b):not(dialog *){
+  font-weight:var(--weight-bold);
+  text-transform:uppercase;
+  letter-spacing:var(--tracking-body);
+}
+
+/* Italic scripture references (sans italic, not typewriter). */
+html:not(#_ua) body:not([data-page="owner-report"]):not(#_ua2) :is(.ub-scripture,.teaching-scripture-ref,cite):not(dialog *){
+  font-family:var(--font-body);
+  font-style:italic;
+  font-weight:var(--weight-light);
+  font-size:15px;
+  letter-spacing:var(--tracking-body);
+  text-transform:none;
+  line-height:var(--leading-body);
+}
+html:not(#_ua) body:not([data-page="owner-report"]):not(#_ua2) .ub-scripture strong{
+  font-family:var(--font-signature);font-style:normal;font-weight:var(--weight-regular);
+  font-size:10px;letter-spacing:var(--tracking-label);text-transform:uppercase;margin-right:6px;
+}
+
+/* --- Typewriter signature font: small labels, slogans, decorative words --- */
+html:not(#_ua) body:not([data-page="owner-report"]):not(#_ua2) :is(.eyebrow,.ub-eyebrow,.v5-eyebrow,.v5-cover__kicker,.teaching-card-eyebrow,.oo-hero-sub,.oo-hero-words,.gv-hero-words,.gv-donate-words,.footer-identity p):not(dialog *){
+  font-family:var(--font-signature);
+  font-weight:var(--weight-regular);
+  font-style:normal;
+}
+html:not(#_ua) body:not([data-page="owner-report"]):not(#_ua2) :is(.eyebrow,.ub-eyebrow,.v5-eyebrow,.v5-cover__kicker,.teaching-card-eyebrow,.oo-hero-words,.gv-hero-words,.gv-donate-words):not(dialog *){
+  letter-spacing:var(--tracking-label);
+}
+html:not(#_ua) body:not([data-page="owner-report"]):not(#_ua2) .footer-identity p{font-size:12px;letter-spacing:.06em;text-transform:uppercase;line-height:1.6}
+
+/* Hero sub-lines and short descriptors: light, not bold. */
+html:not(#_ua) body:not([data-page="owner-report"]):not(#_ua2) :is(.oo-hero-desc,.gv-hero-sub,.v5-manifesto__lead,.v5-drop,.ub-revelation-quote,.discover-label,.v5-image-stamp):not(dialog *){
+  font-weight:var(--weight-light);
+  letter-spacing:var(--tracking-display);
+  line-height:var(--leading-heading);
+}
+html:not(#_ua) body:not([data-page="owner-report"]):not(#_ua2) :is(.ub-belief-principle-num,.oo-principle-num,.footer-wordmark,.ghost-word,#homeHeadlineMain,#homeHeadlineSub,.teaching-price-line):not(dialog *){
+  font-weight:var(--weight-thin);
+  letter-spacing:var(--tracking-display);
+}
+
+/* --- Header / navigation --- */
+html:not(#_ua) .nav .links,
+html:not(#_ua) .nav .nav-group-toggle{font-family:var(--font-ui);font-weight:var(--weight-regular);letter-spacing:var(--tracking-nav)}
+html:not(#_ua) .nav .links{font-size:11.5px}
+html:not(#_ua) .nav .brand-text .line1{font-weight:600;letter-spacing:.12em}
+html:not(#_ua) .nav :is(.nav-book-btn,.account-btn-label){font-weight:500;letter-spacing:var(--tracking-nav)}
+
+/* --- Footer --- */
+html:not(#_ua) footer .footer-links a{font-weight:var(--weight-regular);letter-spacing:var(--tracking-nav)}
+
+/* --- Buttons and text links: regular weight, not heavy --- */
+html:not(#_ua) body:not([data-page="owner-report"]) :is(.btn,.hero-action,.text-link,.events-action):not(dialog *){font-weight:500}
+
+/* Small label-style headings keep their size (typewriter label). */
+html:not(#_ua) body[data-page="story"]:not(#_ua2) .v5-manifesto__copy h2{font-family:var(--font-signature);font-size:12px;font-weight:var(--weight-regular);letter-spacing:var(--tracking-label);line-height:1}
+html:not(#_ua) body[data-page="prayer"]:not(#_ua2) .cta-band h1{font-size:var(--text-h1)}
+html:not(#_ua) body[data-page="connect"]:not(#_ua2) .serif-heading{text-transform:none} /* @handle stays lowercase */
+
+/* =====================================================================
+   Seamless black (Nov 2026)
+   Every public section sits on solid #000, like the reference site.
+   Former light (ivory/white) sections keep their layout and simply flip
+   their colour tokens, so text, buttons, eyebrows and thin dividers
+   inside them invert automatically. Cards, photo overlays and the
+   Owner Portal are untouched.
+   ===================================================================== */
+:is(.on-light-section,.inner-hero.on-light,.ub-cta,.v5-why,.v5-declaration):not(dialog *){
+  --ivory:#000000;          /* section background (was ivory) */
+  --black:#f5f3ee;          /* text + filled buttons (was black) */
+  --black2:#ffffff;
+  --ink-muted:#a7a7a7;      /* secondary text */
+  --ink-dim:#8f8f8f;
+  --line-light:rgba(245,243,238,.14);
+  background:#000;
+  color:#f5f3ee;
+}
+.inner-hero.on-light{background:radial-gradient(ellipse at 75% 30%, rgba(255,255,255,.04), transparent 55%), #000}
+/* Filled buttons inside former light sections: light button, black text. */
+:is(.on-light-section,.inner-hero.on-light,.ub-cta):not(dialog *) .btn.on-light.fill{background:#f5f3ee;color:#000;border-color:#f5f3ee}
+:is(.on-light-section,.inner-hero.on-light,.ub-cta):not(dialog *) .btn.on-light.fill:hover{background:#fff;color:#000}
+:is(.on-light-section,.inner-hero.on-light,.ub-cta):not(dialog *) .btn.on-light:not(.fill):hover{background:#f5f3ee;color:#000}
+.ub-cta::before{color:rgba(255,255,255,.035)}
+.ub-cta :focus-visible{outline-color:#f5f3ee}
+
+/* Our Story: former paper and white sections. */
+body[data-page="story"]{--v5-black:#000000;--v5-ink:#000000;background:#000}
+body[data-page="story"] .v5-cover{background:#000}
+body[data-page="story"] .v5-why__ghost{-webkit-text-stroke:1px rgba(255,255,255,.08)}
+body[data-page="story"] .v5-why__statement h2 em{color:#8f8f8f}
+body[data-page="story"] .v5-why__copy{border-color:rgba(255,255,255,.22)}
+body[data-page="story"] .v5-why__copy p{color:#a7a7a7}
+body[data-page="story"] .v5-why blockquote{color:#f5f3ee;border-color:rgba(255,255,255,.22)}
+body[data-page="story"] .v5-declaration h2 i{color:#8f8f8f}
+body[data-page="story"] .v5-declaration p{color:#a7a7a7}
+body[data-page="story"] .v5-heart__gallery figcaption{background:#000}
+
+/* Former charcoal / near-black section backgrounds. */
+body:not([data-page="owner-report"]) :is(.give-community,.gv-donate-split,.events-page,.ub-belief-principles-section,.ub-revelation-interlude,.teaching-hero,.teaching-member-section,.oo-booking-section,footer#site-footer):not(dialog *){background:#000}
+body[data-page="give"]{background:#000}
+/* Plain (photo-less) heroes: no lighter glow, just black. */
+body:not([data-page="owner-report"]) :is(header.inner-hero,header.hero):not(dialog *){background:#000}
+/* Card grids in former light sections: dividers drawn per card, so an empty grid slot stays black. */
+:is(.on-light-section,.inner-hero.on-light):not(dialog *) .preview-cards{background:transparent;gap:0;border:0}
+:is(.on-light-section,.inner-hero.on-light):not(dialog *) .preview-card{border:1px solid var(--line-light);margin:0 -1px -1px 0}
+/* Solid black means no film-grain texture over public pages. */
+body:not([data-page="owner-report"]) > .grain{display:none}
+
+/* ==================================================================
+   One-on-One booking panel redesign (Nov 2026)
+   Visual only. Scoped to the inline panel on one-on-one.html so the
+   #bookingDialog used elsewhere keeps its existing look. Every element
+   styled here is the same live element the booking logic uses.
+   ================================================================== */
+body[data-page="one-on-one"] .oo-booking-panel{
+  --oo-line:#252525;--oo-line-hover:#4a4a4a;--oo-text:#ffffff;--oo-muted:#a7a7a7;--oo-dim:#5f5f5f;
+  background:#000;color:var(--oo-text);justify-content:flex-start;padding-top:64px;padding-bottom:64px;gap:0;
+}
+body[data-page="one-on-one"] .oo-booking-panel .oo-step-label,
+body[data-page="one-on-one"] .oo-booking-panel .checkout-section-label{
+  display:flex;align-items:center;gap:10px;margin:0 0 14px;
+  font:400 10.5px/1.4 var(--font-signature);letter-spacing:.16em;text-transform:uppercase;color:var(--oo-muted);
+}
+body[data-page="one-on-one"] .oo-booking-panel .oo-step-label::after,
+body[data-page="one-on-one"] .oo-booking-panel .checkout-section-label::after{content:"";flex:1;height:1px;background:var(--oo-line)}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-column .checkout-section-label::before{content:"2. "}
+body[data-page="one-on-one"] .oo-booking-panel #bookingTimesHeading::before{content:"3. "}
+body[data-page="one-on-one"] .oo-booking-panel .checkout-section-label::before{white-space:pre;margin-right:-10px}
+
+/* ---- 1. Session options: compact full-width rows ---- */
+body[data-page="one-on-one"] .oo-booking-panel .booking-options{grid-template-columns:1fr;gap:8px;margin:0 0 34px}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option{
+  position:relative;display:flex;align-items:center;gap:14px;padding:16px 18px;
+  background:transparent;border:1px solid var(--oo-line);border-radius:0;color:var(--oo-text);
+  box-shadow:none;cursor:pointer;transition:border-color .2s ease;
+}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option:hover{border-color:var(--oo-line-hover)}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option:has(input:checked){border-color:var(--oo-text);background:transparent}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option:has(input:focus-visible){outline:2px solid var(--oo-text);outline-offset:3px}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option input{
+  appearance:none;-webkit-appearance:none;flex:0 0 18px;width:18px;height:18px;margin:0;
+  border:1px solid var(--oo-line-hover);border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer;
+}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option input::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--oo-text);transform:scale(0);transition:transform .15s ease}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option input:checked{border-color:var(--oo-text)}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option input:checked::before{transform:scale(1)}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option input:focus-visible{outline:none}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option-body{display:grid;grid-template-columns:1fr auto;column-gap:16px;row-gap:3px;align-items:center;width:100%;min-width:0}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option strong{grid-column:1;font:500 16px/1.3 var(--font-body);letter-spacing:.01em;color:var(--oo-text)}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option-duration{grid-column:1;font:400 10.5px/1.3 var(--font-signature);letter-spacing:.12em;text-transform:uppercase;color:var(--oo-muted)}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option small,
+body[data-page="one-on-one"] .oo-booking-panel .booking-option-select{display:none}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option-foot{grid-column:2;grid-row:1 / span 2;margin:0;padding:0;border:0;display:block}
+body[data-page="one-on-one"] .oo-booking-panel .booking-option-price{font:400 17px/1 var(--font-body);letter-spacing:.02em;color:var(--oo-text)}
+
+/* ---- 2 + 3. Calendar, then times, stacked ---- */
+body[data-page="one-on-one"] .oo-booking-panel .booking-date-time-layout{display:block;border:0;border-radius:0;background:transparent;overflow:visible}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-column{padding:0;margin:0 0 30px}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-card{border:1px solid var(--oo-line);padding:18px 18px 14px;background:#000}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-head{display:flex;align-items:center;gap:6px;margin:0 0 12px}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-head strong{order:-1;flex:1;text-align:left;font:400 15px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--oo-text)}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-head button{
+  width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--oo-text);
+  font:300 22px/1 var(--font-body);display:grid;place-items:center;padding:0 0 3px;cursor:pointer;
+}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-head button:hover:not(:disabled){background:transparent;color:var(--oo-text);box-shadow:inset 0 0 0 1px var(--oo-line-hover)}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-head button:focus-visible{outline:2px solid var(--oo-text);outline-offset:2px}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-head button:disabled{opacity:.25}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-weekdays,
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-grid{gap:2px 0}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-weekdays{margin-bottom:4px}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-weekdays span{font:400 9.5px/1 var(--font-signature);letter-spacing:.1em;color:var(--oo-dim);padding:6px 0}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-day,
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-blank{aspect-ratio:auto;height:40px}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-day{
+  width:38px;height:38px;margin:1px auto;border:1px solid transparent;border-radius:50%;background:transparent;
+  color:var(--oo-text);font:400 13.5px/1 var(--font-body);text-decoration:none;cursor:pointer;transition:border-color .15s ease,background .15s ease;
+}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-day:not(:disabled){border-color:#3a3a3a}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-day:hover:not(:disabled){border-color:var(--oo-text);background:transparent}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-day:focus-visible{outline:2px solid var(--oo-text);outline-offset:2px}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-day.today:not(.active){font-weight:700}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-day.active{background:#ffffff !important;border-color:#ffffff !important;color:#000000 !important;font-weight:500}
+body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-day:disabled{color:#4a4a4a;border-color:transparent;text-decoration:none;cursor:default}
+
+body[data-page="one-on-one"] .oo-booking-panel .booking-times-column{padding:0;margin:0 0 30px;border:0;background:transparent}
+body[data-page="one-on-one"] .oo-booking-panel[data-oo-has-date="false"] .booking-times-column{display:none}
+body[data-page="one-on-one"] .oo-booking-panel #bookingTimeZoneNote{margin:0 0 10px !important;font-size:12.5px;line-height:1.55;color:var(--oo-muted)}
+body[data-page="one-on-one"] .oo-booking-panel .booking-times-column .booking-field{margin:0 0 14px !important}
+body[data-page="one-on-one"] .oo-booking-panel #bookingTimeZone{
+  width:100%;height:40px;padding:0 34px 0 12px;border:1px solid var(--oo-line);border-radius:0;background-color:#000;color:var(--oo-text);
+  font:400 13px var(--font-body);appearance:none;-webkit-appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a7a7a7' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;
+}
+body[data-page="one-on-one"] .oo-booking-panel #bookingTimeZone:focus-visible{outline:2px solid var(--oo-text);outline-offset:2px}
+body[data-page="one-on-one"] .oo-booking-panel .booking-time-grid{
+  grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:6px;margin:0;max-height:232px;padding:0 2px 0 0;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:#3a3a3a transparent;
+}
+body[data-page="one-on-one"] .oo-booking-panel .booking-time-btn{
+  min-height:40px;padding:8px 6px;border:1px solid var(--oo-line);border-radius:0;background:transparent;color:var(--oo-text);
+  font:400 13px/1.2 var(--font-body);letter-spacing:.02em;
+}
+body[data-page="one-on-one"] .oo-booking-panel .booking-time-btn:hover{border-color:var(--oo-text)}
+body[data-page="one-on-one"] .oo-booking-panel .booking-time-btn:focus-visible{outline:2px solid var(--oo-text);outline-offset:1px}
+body[data-page="one-on-one"] .oo-booking-panel .booking-time-btn.active{background:#fff;border-color:#fff;color:#000}
+body[data-page="one-on-one"] .oo-booking-panel .booking-time-btn-et{font:400 9.5px/1.2 var(--font-body);color:var(--oo-muted)}
+body[data-page="one-on-one"] .oo-booking-panel .booking-time-btn.active .booking-time-btn-et{color:#555}
+body[data-page="one-on-one"] .oo-booking-panel .booking-times-column .admin-hint{color:var(--oo-muted)}
+body[data-page="one-on-one"] .oo-booking-panel #bookingSelectTimeHint{font-size:12px}
+body[data-page="one-on-one"] .oo-booking-panel .booking-hold-notice{min-height:0;margin-top:10px;font-size:12.5px;color:var(--oo-muted)}
+body[data-page="one-on-one"] .oo-booking-panel .booking-hold-notice:not(:empty){padding:10px 12px;border:1px solid var(--oo-line);background:transparent;color:var(--oo-text)}
+
+/* ---- Booking summary ---- */
+body[data-page="one-on-one"] .oo-booking-panel .oo-summary{margin:0 0 4px}
+body[data-page="one-on-one"] .oo-booking-panel .oo-summary-list{margin:0;border:1px solid var(--oo-line);padding:6px 18px}
+body[data-page="one-on-one"] .oo-booking-panel .oo-summary-list > div{display:flex;justify-content:space-between;gap:18px;padding:9px 0;border-bottom:1px solid #161616}
+body[data-page="one-on-one"] .oo-booking-panel .oo-summary-list > div:last-child{border-bottom:0}
+body[data-page="one-on-one"] .oo-booking-panel .oo-summary-list dt{font:400 10px/1.6 var(--font-signature);letter-spacing:.14em;text-transform:uppercase;color:var(--oo-muted);flex:0 0 auto}
+body[data-page="one-on-one"] .oo-booking-panel .oo-summary-list dd{margin:0;text-align:right;font:400 14px/1.45 var(--font-body);color:var(--oo-text);min-width:0}
+body[data-page="one-on-one"] .oo-booking-panel[data-oo-has-date="false"] [data-oo-summary="date"],
+body[data-page="one-on-one"] .oo-booking-panel:not([data-oo-complete="true"]) [data-oo-summary="time"]{color:var(--oo-dim)}
+body[data-page="one-on-one"] .oo-booking-panel .oo-summary-total{border-top:1px solid var(--oo-line) !important;margin-top:2px;padding-top:12px !important}
+body[data-page="one-on-one"] .oo-booking-panel .oo-summary-total dd{font-size:16px}
+
+body[data-page="one-on-one"] .oo-booking-panel #oneOnOneContinueBtn{margin-top:14px !important;min-height:50px;border-radius:0}
+body[data-page="one-on-one"] .oo-booking-panel .oo-booking-hint{margin:10px 0 0;min-height:0;color:var(--oo-muted)}
+body[data-page="one-on-one"] .oo-booking-panel .oo-booking-note{margin-top:14px;color:var(--oo-dim);font-size:12px}
+
+@media (max-width:480px){
+  body[data-page="one-on-one"] .oo-booking-panel{padding-top:48px;padding-bottom:52px}
+  body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-card{padding:14px 10px 10px}
+  body[data-page="one-on-one"] .oo-booking-panel .booking-calendar-day{width:36px;height:36px}
+  body[data-page="one-on-one"] .oo-booking-panel .booking-time-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body[data-page="one-on-one"] .oo-booking-panel .booking-option{padding:14px 14px}
+}
+body[data-page="one-on-one"] .oo-booking-panel .oo-summary-list > div{align-items:baseline}
+body[data-page="one-on-one"] .oo-booking-panel .oo-summary-list > div:nth-last-child(2){border-bottom:0}

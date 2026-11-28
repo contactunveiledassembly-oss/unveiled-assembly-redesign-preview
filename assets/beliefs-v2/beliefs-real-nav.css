@@ -308,3 +308,24 @@ to { opacity: .09; transform: translateY(-50%) scale(1.015); }
 .ub-scripture-reader *, .ub-scripture-reader *::before, .ub-scripture-reader *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 .ub-reveal { opacity: 1; transform: none; }
 }
+
+/* Seamless black (Nov 2026)
+   Doctrine cards: transparent on black, thin #252525 borders, no gray
+   fill, glow or shadow. CTA: pure black, white heading, light-gray copy,
+   charcoal "Deeper" ghost word, outlined white button, no divider before
+   the footer. */
+.ub-grain { display: none; }
+.ub-belief-card { background: transparent; border-color: #252525; box-shadow: none; }
+.ub-belief-card::after { display: none; }
+.ub-belief-card:hover, .ub-belief-card:focus-within, .ub-belief-card.active { background: transparent; box-shadow: none; border-color: #3a3a3a; }
+.ub-belief-card h2 { color: #ffffff; }
+.ub-belief-card p { color: #b5b5b5; }
+
+.ub-cta { background: #000000; color: #ffffff; }
+.ub-cta::before { color: #101010; }
+.ub-cta h2 { color: #ffffff; }
+.ub-cta p { color: #b5b5b5; }
+.ub-cta .btn { background: transparent; color: #ffffff; border: 1px solid #ffffff; }
+.ub-cta .btn:hover, .ub-cta .btn:focus-visible { background: #ffffff; color: #000000; border-color: #ffffff; }
+.ub-cta :focus-visible { outline-color: #ffffff; }
+body[data-page="beliefs"] footer#site-footer { border-top: 0; }

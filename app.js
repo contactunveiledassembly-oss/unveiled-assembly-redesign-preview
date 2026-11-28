@@ -656,7 +656,7 @@ function navHtml(){
   <nav class="nav" id="nav">
     <a href="${BASE}index.html" class="brand" aria-label="The Unveiled Assembly home">
       <span class="brand-badge"><img class="brand-logo" src="${BASE}assets/ua-logo-transparent.png" alt="Unveiled Assembly logo" /></span>
-      <span class="brand-text"><span class="line1">The Unveiled</span><span class="line2">Assembly of Christ Jesus</span></span>
+      <span class="brand-text"><span class="line1">The Assembly</span><span class="line2">Assembly of Christ Jesus</span></span>
     </a>
 
     <div class="nav-mobile-panel" id="navMobilePanel">
@@ -14357,8 +14357,11 @@ function renderOneOnOnePage(){
   if(dateTimeSlot && dialogDateStep){
     const tzField = document.getElementById('bookingTimeZone')?.closest('.booking-field');
     const dtLayout = dialogDateStep.querySelector('.booking-date-time-layout');
-    if(tzField) dateTimeSlot.appendChild(tzField);
     if(dtLayout) dateTimeSlot.appendChild(dtLayout);
+    // Time zone sits with the times it governs (display placement only).
+    const tzNote = document.getElementById('bookingTimeZoneNote');
+    if(tzField && tzNote) tzNote.after(tzField);
+    else if(tzField) dateTimeSlot.appendChild(tzField);
   }
   const tzSelect = document.getElementById('bookingTimeZone');
   if(tzSelect && !tzSelect.hasAttribute('aria-label')) tzSelect.setAttribute('aria-label', 'Time zone');
@@ -14375,6 +14378,20 @@ function renderOneOnOnePage(){
   if(preselect && SESSION_TYPES[preselect]){
     const radio = document.querySelector('input[name="sessionType"][value="' + preselect + '"]');
     if(radio){ radio.checked = true; loadTimeSlots(); }
+  }
+
+  // Booking summary — read-only mirror of the current selection. It never
+  // writes to the form; it just re-reads it whenever the session, date,
+  // time or time zone changes (the time-button list is re-rendered after
+  // every date/session change, so observing it covers those cases).
+  const summarySlot = document.getElementById('ooBookingSummary');
+  if(summarySlot){
+    if(sessionSlot) sessionSlot.addEventListener('change', updateOneOnOneSummary);
+    bookingTimeSelect.addEventListener('change', updateOneOnOneSummary);
+    bookingTimeZoneSelect?.addEventListener('change', updateOneOnOneSummary);
+    const timesWrap = document.getElementById('bookingTimeButtons');
+    if(timesWrap) new MutationObserver(updateOneOnOneSummary).observe(timesWrap, { childList: true });
+    updateOneOnOneSummary();
   }
 
   const continueBtn = document.getElementById('oneOnOneContinueBtn');
@@ -14407,6 +14424,26 @@ function renderOneOnOnePage(){
     event.stopPropagation();
     openOneOnOneInline(trigger.dataset.service || null);
   }, true);
+}
+function updateOneOnOneSummary(){
+  const box = document.getElementById('ooBookingSummary');
+  if(!box) return;
+  const set = (key, text) => { const el = box.querySelector('[data-oo-summary="' + key + '"]'); if(el) el.textContent = text; };
+  const t = selectedSessionType();
+  const dateStr = bookingDateInput.value;
+  const time = bookingTimeSelect.value;
+  set('session', t ? t.name : '—');
+  set('duration', t && t.durationMinutes ? t.durationMinutes + ' minutes' : '—');
+  set('price', t ? (t.price ? '$' + Number(t.price).toFixed(2) : 'Free') : '—');
+  set('date', dateStr
+    ? new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(dateStr + 'T12:00:00'))
+    : 'Choose a date');
+  set('time', dateStr && time ? formatLocalTime(dateStr, time, selectedBookingTimeZone()) : 'Choose a time');
+  const panel = box.closest('.oo-booking-panel');
+  if(panel){
+    panel.dataset.ooHasDate = dateStr ? 'true' : 'false';
+    panel.dataset.ooComplete = t && dateStr && time ? 'true' : 'false';
+  }
 }
 // Shared entry point for every one-on-one-page booking trigger: pre-
 // selects a session if given, always scrolls the inline widget into
