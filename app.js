@@ -909,12 +909,15 @@ function dialogsHtml(){
 
     <div class="portal-view" data-portal-view="prospect">
       <div class="portal-two">
-        <div class="portal-welcome">
-          <div class="portal-entry-brand"><img src="${BASE}assets/ua-logo-transparent.png" alt="" /><span>The Unveiled<br>Assembly of Christ Jesus</span></div>
-          <div class="portal-entry-copy"><div class="kicker">Your Assembly</div><h3 id="memberPortalTitle">A Place To<br>Continue.</h3></div>
-          <div class="portal-entry-concept">Concept imagery · Not an actual ministry photograph</div>
-        </div>
         <div class="portal-login">
+          <div class="auth-brand">
+            <img src="${BASE}assets/ua-logo-transparent.png" alt="" />
+            <span class="auth-brand-name">The Assembly</span>
+            <span class="auth-brand-official">The Unveiled Assembly of Christ Jesus</span>
+          </div>
+          <!-- Context line ("Sign in to continue booking your session.") set by
+               requireAccountForBooking()/requireAccountForTeachingRegister(). -->
+          <p class="auth-context" id="memberPortalTitle"></p>
           <div class="kicker on-light">Join or Sign In</div>
 
           <div class="auth-mode-tabs" role="tablist" aria-label="Sign in or create an account">
@@ -924,12 +927,7 @@ function dialogsHtml(){
 
           <!-- ===== SIGN IN ===== -->
           <div class="auth-panel" data-auth-panel="signin">
-            <div class="auth-entry-number">01 / Member Access</div>
-            <div class="auth-entry-heading"><h4>Welcome<br>Back.</h4><p>Sign in to continue to your classes, sessions, and ministry resources.</p></div>
-            <div class="auth-method-tabs" role="tablist" aria-label="Sign-in method">
-              <button type="button" class="auth-method-tab active" data-auth-method="email" id="signinMethodEmail" role="tab" aria-selected="true">Use Email Instead</button>
-              <button type="button" class="auth-method-tab" data-auth-method="phone" id="signinMethodPhone" role="tab" aria-selected="false">Use Phone Number Instead</button>
-            </div>
+            <div class="auth-entry-heading"><h4>Welcome Back</h4><p>Sign in to continue to your classes, sessions, and ministry resources.</p></div>
 
             <form id="emailSignInForm" data-auth-method-panel="email">
               <div class="portal-field">
@@ -947,7 +945,6 @@ function dialogsHtml(){
               <div class="portal-actions">
                 <button class="portal-primary" type="submit" id="portalSignInBtn">Sign In</button>
               </div>
-              <p class="auth-switch-line">Don't have an account? <button type="button" class="link-btn" data-switch-to="register">Create Account</button></p>
             </form>
 
             <div data-auth-method-panel="phone" hidden>
@@ -974,12 +971,18 @@ function dialogsHtml(){
             </div>
 
             <div class="portal-status" id="portalLoginStatus" role="status" aria-live="polite"></div>
+            <!-- Only the method not in use is shown (CSS hides .active), so
+                 this reads as a single "use the other method" option. -->
+            <div class="auth-method-tabs" role="tablist" aria-label="Sign-in method">
+              <button type="button" class="auth-method-tab active" data-auth-method="email" id="signinMethodEmail" role="tab" aria-selected="true">Sign In With Email</button>
+              <button type="button" class="auth-method-tab" data-auth-method="phone" id="signinMethodPhone" role="tab" aria-selected="false">Sign In With Phone Number</button>
+            </div>
+            <p class="auth-switch-line">Don't have an account? <button type="button" class="link-btn" data-switch-to="register">Create Account</button></p>
           </div>
 
           <!-- ===== FORGOT PASSWORD ===== -->
           <div class="auth-panel" data-auth-panel="forgot" hidden>
-            <div class="auth-entry-number">02 / Account Help</div>
-            <div class="auth-entry-heading"><h4>Reset Your<br>Password.</h4></div>
+            <div class="auth-entry-heading"><h4>Reset Your Password</h4></div>
             <p class="auth-panel-intro">Enter your email and we'll send a link to reset your password.</p>
             <div class="portal-field">
               <label for="forgotEmail">Email address</label>
@@ -994,8 +997,7 @@ function dialogsHtml(){
 
           <!-- ===== CREATE ACCOUNT ===== -->
           <div class="auth-panel" data-auth-panel="register" hidden>
-            <div class="auth-entry-number">02 / Begin</div>
-            <div class="auth-entry-heading"><h4>Create Your<br>Account.</h4><p>One account for your classes, sessions, and ministry resources.</p></div>
+            <div class="auth-entry-heading"><h4>Create Your Account</h4><p>One account for your classes, sessions, and ministry resources.</p></div>
             <form id="registerForm">
               <div class="portal-field-row">
                 <div class="portal-field"><label for="regFirstName">First name</label><input id="regFirstName" type="text" autocomplete="given-name" required /></div>
@@ -1099,6 +1101,7 @@ function dialogsHtml(){
           </div>
 
           <div class="portal-open-note">No account is needed to browse the website, give, request prayer, or submit a testimony. An account is required to book a one-on-one or register for a teaching.</div>
+          <p class="auth-slogan" aria-hidden="true">Christ Revealed. A People Unveiled.</p>
         </div>
       </div>
     </div>
@@ -2302,13 +2305,21 @@ function dialogsHtml(){
     <button class="booking-close checkout-close" id="closeBooking" type="button" aria-label="Close scheduling">×</button>
     <div class="checkout-grid">
       <div class="checkout-summary" id="bookingSummaryArt">
-        <div class="checkout-summary-overlay"></div>
         <div class="checkout-summary-content">
           <div class="eyebrow">One-on-One Session</div>
           <h2 class="teaching-display" id="bookingTitle">Choose Your Session.</h2>
           <div class="checkout-summary-meta" id="bookingSummaryMeta"></div>
           <p class="checkout-summary-desc" id="bookingSummaryDesc">15 or 30 minutes of focused, personal time with The Unveiled Assembly.</p>
+          <!-- Read-only recap; filled by updateBookingModalSummary(). -->
+          <dl class="booking-modal-summary" id="bookingModalSummary" aria-label="Your booking">
+            <div><dt>Session</dt><dd data-bm-summary="session">—</dd></div>
+            <div><dt>Duration</dt><dd data-bm-summary="duration">—</dd></div>
+            <div><dt>Date</dt><dd data-bm-summary="date">Not selected</dd></div>
+            <div><dt>Time</dt><dd data-bm-summary="time">Not selected</dd></div>
+            <div class="booking-modal-summary-total"><dt>Price</dt><dd data-bm-summary="price">—</dd></div>
+          </dl>
         </div>
+        <p class="booking-modal-slogan" aria-hidden="true">Christ Revealed.<br>A People Unveiled.</p>
       </div>
       <div class="checkout-form-side">
         <div class="oneonone-steps checkout-step-strip" id="bookingStepStrip">
@@ -6085,6 +6096,9 @@ function openPortal(){
   } else {
     showAuthPanel('signin');
     showPortalView('prospect');
+    // A plain Sign In shouldn't repeat an earlier "continue booking" note.
+    const context = memberPortalDialog.querySelector('#memberPortalTitle');
+    if(context) context.textContent = '';
   }
   memberPortalDialog.showModal();
 }
@@ -7310,6 +7324,42 @@ function updateBookingSummaryPanel(){
   if(bookingDateInput.value) parts.push(formatTeachingDate ? formatTeachingDate(bookingDateInput.value) : bookingDateInput.value);
   if(bookingTimeSelect.value) parts.push(formatLocalTime(bookingDateInput.value, bookingTimeSelect.value, selectedBookingTimeZone()));
   meta.innerHTML = parts.map(p => '<span>' + escapeHtml(p) + '</span>').join('');
+  updateBookingModalSummary();
+}
+// Booking dialog summary column — a read-only mirror of the current
+// selection (session, duration, date, time, price). It never writes to
+// the form; it re-reads it whenever the session, date, time or time zone
+// changes (wired just below).
+function updateBookingModalSummary(){
+  const box = document.getElementById('bookingModalSummary');
+  if(!box) return;
+  const set = (key, text) => { const el = box.querySelector('[data-bm-summary="' + key + '"]'); if(el) el.textContent = text; };
+  const t = selectedSessionType();
+  const dateStr = bookingDateInput.value;
+  const time = bookingTimeSelect.value;
+  set('session', t ? t.name : '—');
+  set('duration', t && t.durationMinutes ? t.durationMinutes + ' minutes' : '—');
+  set('price', t ? (t.price ? '$' + Number(t.price).toFixed(2) : 'Free') : '—');
+  set('date', dateStr
+    ? new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(dateStr + 'T12:00:00'))
+    : 'Not selected');
+  set('time', dateStr && time ? formatLocalTime(dateStr, time, selectedBookingTimeZone()) : 'Not selected');
+  box.dataset.hasDate = dateStr ? 'true' : 'false';
+  box.dataset.hasTime = dateStr && time ? 'true' : 'false';
+  // Keep the heading in step with the chosen session even before the
+  // visitor moves past step 1 (updateBookingSummaryPanel sets it later too).
+  const title = document.getElementById('bookingTitle');
+  const desc = document.getElementById('bookingSummaryDesc');
+  if(t && title) title.textContent = t.name;
+  if(t && desc) desc.textContent = t.description || '';
+}
+bookingOptionsEl?.addEventListener('change', updateBookingModalSummary);
+bookingTimeSelect.addEventListener('change', updateBookingModalSummary);
+bookingTimeZoneSelect?.addEventListener('change', updateBookingModalSummary);
+{
+  const timesWrap = document.getElementById('bookingTimeButtons');
+  if(timesWrap) new MutationObserver(updateBookingModalSummary).observe(timesWrap, { childList: true });
+  updateBookingModalSummary();
 }
 // The time buttons are a real ARIA radio group (role="radiogroup" is on
 // the wrapper in the markup) rather than plain buttons with a CSS

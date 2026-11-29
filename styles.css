@@ -5109,3 +5109,256 @@ body .shop-quick-view > button:focus-visible{outline:1px solid #000;outline-offs
 @media (prefers-reduced-motion:reduce){
   body[data-page="shop"] .shop-product-image-alt,body[data-page="shop"] .shop-quick-view-trigger,body[data-page="shop"] .shop-gallery-thumb{transition:none}
 }
+
+/* ==================================================================
+   Booking + sign-in modals (Nov 2026)
+   Visual only. #bookingDialog is the sitewide One-on-One booking
+   modal; the sign-in rules apply only while the member dialog shows
+   its signed-out ("prospect") view, so My Assembly and the Owner
+   Portal keep their own look. Same tokens as the One-on-One page.
+   ================================================================== */
+#bookingDialog,
+#memberPortalDialog{--m-line:#252525;--m-line-hover:#4a4a4a;--m-text:#ffffff;--m-muted:#a7a7a7;--m-dim:#6f6f6f}
+
+/* ---------- Booking modal: frame ---------- */
+#bookingDialog.checkout-dialog{background:#000;color:var(--m-text);border:1px solid var(--m-line);border-radius:4px;box-shadow:0 30px 90px rgba(0,0,0,.6);width:min(1080px,calc(100vw - 32px));max-width:1080px}
+#bookingDialog::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(6px)}
+#bookingDialog .checkout-grid{grid-template-columns:minmax(250px,.6fr) minmax(0,1.6fr);min-height:0}
+#bookingDialog .booking-close{top:16px;right:16px;width:36px;height:36px;border:1px solid var(--m-line);border-radius:50%;background:#000;color:var(--m-text);font-size:18px}
+#bookingDialog .booking-close:hover{border-color:var(--m-text)}
+#bookingDialog .booking-close:focus-visible{outline:2px solid var(--m-text);outline-offset:2px}
+
+/* ---------- Booking modal: summary column ---------- */
+#bookingDialog .checkout-summary{
+  background:#000 !important;background-image:none !important;color:var(--m-text);
+  border-right:1px solid var(--m-line);display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;
+  padding:40px 30px 28px;gap:28px;
+}
+#bookingDialog .checkout-summary::before,
+#bookingDialog .checkout-summary::after,
+#bookingDialog .checkout-summary-overlay{display:none !important;content:none !important}
+#bookingDialog .checkout-summary-content{padding:0;position:static}
+#bookingDialog .checkout-summary-content .eyebrow{margin:0 0 14px;font:400 10px/1.4 var(--font-signature);letter-spacing:.16em;text-transform:uppercase;color:var(--m-muted)}
+#bookingDialog .checkout-summary-content h2{margin:0 0 12px;font-size:clamp(22px,2vw,28px);line-height:1.15;color:var(--m-text)}
+#bookingDialog .checkout-summary-meta{display:none}
+#bookingDialog .checkout-summary-desc{margin:0 0 24px;max-width:34ch;font-size:13.5px;line-height:1.6;color:var(--m-muted)}
+#bookingDialog .booking-modal-summary{margin:0;border-top:1px solid var(--m-line)}
+#bookingDialog .booking-modal-summary > div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 0;border-bottom:1px solid #161616}
+#bookingDialog .booking-modal-summary dt{flex:0 0 auto;font:400 9.5px/1.6 var(--font-signature);letter-spacing:.14em;text-transform:uppercase;color:var(--m-muted)}
+#bookingDialog .booking-modal-summary dd{margin:0;min-width:0;text-align:right;font:400 13.5px/1.45 var(--font-body);color:var(--m-text)}
+#bookingDialog .booking-modal-summary[data-has-date="false"] [data-bm-summary="date"],
+#bookingDialog .booking-modal-summary:not([data-has-time="true"]) [data-bm-summary="time"]{color:var(--m-dim)}
+#bookingDialog .booking-modal-summary-total{border-bottom:0 !important;border-top:1px solid var(--m-line);margin-top:-1px}
+#bookingDialog .booking-modal-summary-total dd{font-size:16px}
+#bookingDialog .booking-modal-slogan{margin:0;font:400 10px/1.7 var(--font-signature);letter-spacing:.14em;text-transform:uppercase;color:var(--m-dim)}
+
+/* ---------- Booking modal: form column + step navigation ---------- */
+#bookingDialog .checkout-form-side{background:#000;color:var(--m-text);padding:30px 36px 32px}
+#bookingDialog #bookingStepStrip{display:flex;gap:6px;max-width:none;margin:0 56px 26px 0;padding:0 0 16px;border-bottom:1px solid var(--m-line)}
+#bookingDialog #bookingStepStrip .oneonone-step{flex:1 1 0;display:flex;align-items:center;gap:9px;min-width:0;padding:0;text-align:left}
+#bookingDialog #bookingStepStrip .oneonone-step-num{flex:0 0 22px;width:22px;height:22px;margin:0;border:1px solid #3a3a3a;border-radius:50%;background:transparent;color:var(--m-dim);font:400 10px/1 var(--font-signature)}
+#bookingDialog #bookingStepStrip .oneonone-step-label{font:400 9.5px/1.3 var(--font-signature);letter-spacing:.12em;text-transform:uppercase;color:var(--m-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bookingDialog #bookingStepStrip .oneonone-step.active .oneonone-step-num{background:var(--m-text);border-color:var(--m-text);color:#000}
+#bookingDialog #bookingStepStrip .oneonone-step.active .oneonone-step-label{color:var(--m-text);font-weight:400}
+#bookingDialog #bookingStepStrip .oneonone-step.completed .oneonone-step-num{background:transparent;border-color:var(--m-text);color:var(--m-text);font-size:0}
+#bookingDialog #bookingStepStrip .oneonone-step.completed .oneonone-step-num::before{content:"✓";font-size:10px}
+#bookingDialog #bookingStepStrip .oneonone-step.completed .oneonone-step-label{color:var(--m-muted)}
+#bookingDialog .checkout-section-label{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:400 10px/1.4 var(--font-signature);letter-spacing:.16em;text-transform:uppercase;color:var(--m-muted)}
+#bookingDialog .checkout-section-label::after{content:"";flex:1;height:1px;background:var(--m-line)}
+#bookingDialog .booking-intro{margin:0 0 16px;font-size:13.5px;line-height:1.6;color:var(--m-muted)}
+
+/* ---------- Booking modal: session cards ---------- */
+#bookingDialog .booking-options{grid-template-columns:1fr;gap:10px;margin:0 0 6px}
+#bookingDialog .booking-option{
+  position:relative;display:flex;align-items:flex-start;gap:16px;padding:18px 20px;
+  background:transparent;border:1px solid var(--m-line);border-radius:2px;color:var(--m-text);box-shadow:none;cursor:pointer;transition:border-color .2s ease;
+}
+#bookingDialog .booking-option:hover{border-color:var(--m-line-hover)}
+#bookingDialog .booking-option:has(input:checked){border-color:var(--m-text);background:transparent}
+#bookingDialog .booking-option:has(input:focus-visible){outline:2px solid var(--m-text);outline-offset:3px}
+#bookingDialog .booking-option input{
+  appearance:none;-webkit-appearance:none;flex:0 0 20px;width:20px;height:20px;margin:1px 0 0;
+  border:1px solid var(--m-line-hover);border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer;transition:background .15s ease,border-color .15s ease;
+}
+#bookingDialog .booking-option input::before{content:"";width:5px;height:9px;margin-top:-2px;border:solid #000;border-width:0 1.6px 1.6px 0;transform:rotate(45deg) scale(0);transition:transform .15s ease}
+#bookingDialog .booking-option input:checked{background:var(--m-text);border-color:var(--m-text)}
+#bookingDialog .booking-option input:checked::before{transform:rotate(45deg) scale(1)}
+#bookingDialog .booking-option input:focus-visible{outline:none}
+#bookingDialog .booking-option-body{display:grid;grid-template-columns:1fr auto;column-gap:18px;row-gap:4px;width:100%;min-width:0}
+#bookingDialog .booking-option strong{grid-column:1;grid-row:1;font:500 16px/1.3 var(--font-body);letter-spacing:.01em;color:var(--m-text)}
+#bookingDialog .booking-option-duration{grid-column:1;grid-row:2;font:400 10px/1.4 var(--font-signature);letter-spacing:.12em;text-transform:uppercase;color:var(--m-muted)}
+#bookingDialog .booking-option small{grid-column:1 / -1;grid-row:3;margin-top:6px;font-size:13px;line-height:1.55;color:var(--m-muted)}
+#bookingDialog .booking-option-foot{display:contents}
+#bookingDialog .booking-option-price{grid-column:2;grid-row:1;font:400 17px/1.3 var(--font-body);color:var(--m-text)}
+#bookingDialog .booking-option-select{display:none}
+
+/* ---------- Booking modal: actions ---------- */
+#bookingDialog .booking-step-actions{display:flex;gap:10px;margin-top:22px}
+#bookingDialog .booking-step-actions .checkout-submit{flex:1 1 auto;min-height:52px;border-radius:0 !important;font:600 11.5px/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase}
+#bookingDialog .booking-step-actions .checkout-submit:disabled{opacity:.35;cursor:not-allowed}
+#bookingDialog .booking-step-actions .admin-btn-ghost{flex:0 0 auto;min-height:52px;padding:0 24px;border:1px solid #3a3a3a;border-radius:0;background:transparent;color:var(--m-text);font:500 11px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase}
+#bookingDialog .booking-step-actions .admin-btn-ghost:hover{border-color:var(--m-text)}
+#bookingDialog :is(.checkout-submit,.admin-btn-ghost):focus-visible{outline:2px solid var(--m-text);outline-offset:3px}
+
+/* ---------- Booking modal: date + time ---------- */
+#bookingDialog .booking-field select,
+#bookingDialog .booking-field input,
+#bookingDialog .booking-field textarea{background:#000;border:1px solid var(--m-line);border-radius:0;color:var(--m-text)}
+#bookingDialog .booking-field :is(input,select,textarea):focus{border-color:var(--m-text);outline:0}
+#bookingDialog .booking-field :is(input,select,textarea):focus-visible{outline:2px solid var(--m-text);outline-offset:1px}
+#bookingDialog .booking-field label{color:var(--m-muted)}
+#bookingDialog .phone-input-row{border:1px solid var(--m-line);border-radius:0;background:#000;overflow:hidden}
+#bookingDialog .phone-input-row :is(input,select){background:#000 !important;color:var(--m-text) !important;border:0 !important}
+#bookingDialog .booking-date-time-layout{border:1px solid var(--m-line);border-radius:0;background:transparent;grid-template-columns:minmax(0,1.25fr) minmax(200px,.75fr)}
+#bookingDialog .booking-calendar-column{padding:18px 18px 12px}
+#bookingDialog .booking-times-column{padding:18px;background:transparent;border-left:1px solid var(--m-line)}
+#bookingDialog .booking-calendar-head{display:flex;align-items:center;gap:6px;margin:0 0 10px}
+#bookingDialog .booking-calendar-head strong{order:-1;flex:1;text-align:left;font:400 14px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--m-text)}
+#bookingDialog .booking-calendar-head button{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--m-text);font:300 22px/1 var(--font-body);display:grid;place-items:center;padding:0 0 3px}
+#bookingDialog .booking-calendar-head button:hover:not(:disabled){background:transparent;box-shadow:inset 0 0 0 1px var(--m-line-hover)}
+#bookingDialog .booking-calendar-head button:focus-visible{outline:2px solid var(--m-text);outline-offset:2px}
+#bookingDialog .booking-calendar-head button:disabled{opacity:.25}
+#bookingDialog .booking-calendar-weekdays,#bookingDialog .booking-calendar-grid{gap:2px 0}
+#bookingDialog .booking-calendar-weekdays span{font:400 9.5px/1 var(--font-signature);letter-spacing:.1em;color:var(--m-dim);padding:6px 0}
+#bookingDialog .booking-calendar-day,#bookingDialog .booking-calendar-blank{aspect-ratio:auto;height:38px}
+#bookingDialog .booking-calendar-day{width:36px;height:36px;margin:1px auto;border:1px solid transparent;border-radius:50%;background:transparent;color:var(--m-text);font:400 13px/1 var(--font-body);text-decoration:none}
+#bookingDialog .booking-calendar-day:not(:disabled){border-color:#3a3a3a}
+#bookingDialog .booking-calendar-day:hover:not(:disabled){border-color:var(--m-text);background:transparent}
+#bookingDialog .booking-calendar-day:focus-visible{outline:2px solid var(--m-text);outline-offset:2px}
+#bookingDialog .booking-calendar-day.today:not(.active){font-weight:700}
+#bookingDialog .booking-calendar-day.active{background:#fff !important;border-color:#fff !important;color:#000 !important}
+#bookingDialog .booking-calendar-day:disabled{color:#4a4a4a;border-color:transparent;text-decoration:none;cursor:default}
+#bookingDialog #bookingTimeZoneNote{font-size:12.5px;line-height:1.55;color:var(--m-muted)}
+#bookingDialog .booking-time-grid{grid-template-columns:1fr 1fr;gap:6px;max-height:272px;scrollbar-width:thin;scrollbar-color:#3a3a3a transparent}
+#bookingDialog .booking-time-btn{min-height:40px;padding:8px 6px;border:1px solid var(--m-line);border-radius:0;background:transparent;color:var(--m-text);font:400 13px/1.2 var(--font-body)}
+#bookingDialog .booking-time-btn:hover{border-color:var(--m-text)}
+#bookingDialog .booking-time-btn:focus-visible{outline:2px solid var(--m-text);outline-offset:1px}
+#bookingDialog .booking-time-btn.active{background:#fff;border-color:#fff;color:#000}
+#bookingDialog .booking-time-btn-et{font:400 9.5px/1.2 var(--font-body);color:var(--m-muted)}
+#bookingDialog .booking-time-btn.active .booking-time-btn-et{color:#555}
+#bookingDialog .booking-hold-notice:not(:empty){padding:10px 12px;border:1px solid var(--m-line);border-radius:0;background:transparent;color:var(--m-text);font-size:12.5px}
+
+/* ---------- Booking modal: details, payment, confirmation ---------- */
+#bookingDialog :is(.checkout-payment-method,.checkout-payment-demo,.checkout-order-summary,.booking-policy-checks){border-radius:2px;background:transparent;border-color:var(--m-line)}
+#bookingDialog .checkout-payment-method.active{border-color:var(--m-text);background:transparent}
+#bookingDialog .checkout-payment-demo input[type="text"]{background:#000;border:1px solid var(--m-line);border-radius:0}
+#bookingDialog .booking-policy-check span{color:var(--m-muted)}
+
+@media (max-width:1100px){
+  #bookingDialog.checkout-dialog{width:min(760px,calc(100vw - 24px));max-width:760px}
+  #bookingDialog .checkout-grid{grid-template-columns:1fr}
+  #bookingDialog .checkout-summary{min-height:0;border-right:0;border-bottom:1px solid var(--m-line);padding:30px 26px 22px;gap:18px}
+  #bookingDialog .checkout-summary-desc{margin-bottom:16px}
+  #bookingDialog .booking-modal-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));column-gap:22px}
+  #bookingDialog .booking-modal-summary > div{border-bottom:1px solid #161616}
+  #bookingDialog .booking-modal-summary-total{border-top:0}
+}
+@media (max-width:760px){
+  #bookingDialog .checkout-form-side{padding:22px 18px 24px}
+  #bookingDialog #bookingStepStrip{margin-right:44px;gap:4px}
+  #bookingDialog #bookingStepStrip .oneonone-step-label{display:none}
+  #bookingDialog #bookingStepStrip .oneonone-step.active .oneonone-step-label{display:block}
+  #bookingDialog #bookingStepStrip .oneonone-step{flex:0 0 auto}
+  #bookingDialog #bookingStepStrip .oneonone-step.active{flex:1 1 auto}
+  #bookingDialog .booking-date-time-layout{grid-template-columns:1fr}
+  #bookingDialog .booking-times-column{border-left:0;border-top:1px solid var(--m-line)}
+  #bookingDialog .booking-time-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #bookingDialog .checkout-summary{padding:24px 18px 18px}
+  #bookingDialog .booking-modal-summary{grid-template-columns:1fr 1fr;column-gap:16px}
+  #bookingDialog .booking-option{padding:16px}
+}
+
+/* ---------- Sign-in modal (signed-out view only) ---------- */
+#memberPortalDialog:has(.portal-view[data-portal-view="prospect"]:not([hidden])){
+  width:min(460px,calc(100vw - 24px));height:fit-content;min-height:0;max-height:calc(100dvh - 32px);
+  background:#000;color:var(--m-text);border:1px solid var(--m-line);border-radius:4px;overflow-y:auto;overflow-x:hidden;box-shadow:0 30px 90px rgba(0,0,0,.6);
+}
+#memberPortalDialog:has(.portal-view[data-portal-view="prospect"]:not([hidden]))::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(6px)}
+#memberPortalDialog:has(.portal-view[data-portal-view="prospect"]:not([hidden]))>.portal-bar .portal-close{
+  position:absolute;top:14px;right:14px;width:36px;height:36px;border:1px solid var(--m-line);border-radius:50%;background:#000;backdrop-filter:none;color:var(--m-text);font-size:18px
+}
+#memberPortalDialog:has(.portal-view[data-portal-view="prospect"]:not([hidden]))>.portal-bar .portal-close:hover{background:#000;color:var(--m-text);border-color:var(--m-text)}
+#memberPortalDialog:has(.portal-view[data-portal-view="prospect"]:not([hidden]))>.portal-bar .portal-close:focus-visible{outline:2px solid var(--m-text);outline-offset:2px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"]{height:auto;background:#000}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-two{display:block;height:auto}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-login{height:auto;overflow:visible;display:block;padding:40px 40px 28px;background:#000}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .auth-panel{width:100%;margin:0}
+#memberPortalDialog .auth-brand{display:flex;flex-direction:column;align-items:center;text-align:center;margin:0 0 26px}
+#memberPortalDialog .auth-brand img{width:30px;height:36px;object-fit:contain;margin:0 0 12px}
+#memberPortalDialog .auth-brand-name{font:600 11.5px/1.2 var(--font-display);letter-spacing:.16em;text-transform:uppercase;color:var(--m-text)}
+#memberPortalDialog .auth-brand-official{margin-top:5px;font:400 8.5px/1.3 var(--font-display);letter-spacing:.18em;text-transform:uppercase;color:var(--m-muted)}
+#memberPortalDialog .auth-context{margin:-10px 0 22px;padding:10px 12px;border:1px solid var(--m-line);text-align:center;font-size:12.5px;line-height:1.5;color:var(--m-text)}
+#memberPortalDialog .auth-context:empty{display:none}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .auth-entry-heading{text-align:center}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] :is(.auth-entry-heading h4,.auth-panel h4){margin:0 0 8px;font:var(--weight-thin,250) 30px/1.15 var(--font-display);letter-spacing:.02em;text-transform:uppercase;color:var(--m-text)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] :is(.auth-entry-heading p,.auth-panel-intro){max-width:34ch;margin:0 auto 22px;text-align:center;font-size:13.5px;line-height:1.6;color:var(--m-muted)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] [data-verify-step] > h4{text-align:center}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-field{gap:7px;margin-top:14px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-field label{font:400 9.5px/1.2 var(--font-signature);letter-spacing:.14em;text-transform:uppercase;color:var(--m-muted)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-field input:not([type="checkbox"]),
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-field select{min-height:46px;padding:0 12px;border:1px solid var(--m-line);border-radius:0;background:#000;color:var(--m-text);font-size:14.5px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-field :is(input,select):focus{border-color:var(--m-text)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-field :is(input,select):focus-visible{outline:2px solid var(--m-text);outline-offset:1px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-field input::placeholder{color:#5c5c5c}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .password-field input{padding-right:46px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .password-toggle{right:6px;color:var(--m-muted)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .password-toggle:hover{color:var(--m-text);background:transparent}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .password-toggle:focus-visible{outline:2px solid var(--m-text);outline-offset:1px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .phone-input-row{border:1px solid var(--m-line);border-radius:0;background:#000}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .phone-input-row:focus-within{border-color:var(--m-text)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .phone-input-row :is(input,select){border:0 !important;min-height:44px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .phone-input-row select{padding-left:12px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] #showForgotPassword{display:block;margin:10px 0 0 auto}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-actions{margin-top:20px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-primary{width:100%;min-height:50px;border:1px solid var(--m-text);border-radius:0;background:var(--m-text);color:#000;font:600 11.5px/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-primary:hover{background:transparent;color:var(--m-text)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-primary:focus-visible{outline:2px solid var(--m-text);outline-offset:3px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] #sendSigninCodeBtn,
+#memberPortalDialog .portal-view[data-portal-view="prospect"] #sendToNewPhoneBtn,
+#memberPortalDialog .portal-view[data-portal-view="prospect"] #sendToNewEmailBtn{margin-top:18px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .link-btn{color:var(--m-muted);font-size:12px;text-decoration:underline;text-underline-offset:4px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .link-btn:hover{color:var(--m-text)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .link-btn:focus-visible{outline:2px solid var(--m-text);outline-offset:2px}
+/* "Use the other method": a full-width outline button under an "or" rule. */
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .auth-method-tabs{display:block;margin:20px 0 0;padding-top:20px;border:0;border-top:1px solid var(--m-line);position:relative}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .auth-method-tabs::before{content:"or";position:absolute;top:-8px;left:50%;transform:translateX(-50%);padding:0 10px;background:#000;font:400 10px/16px var(--font-signature);letter-spacing:.14em;text-transform:uppercase;color:var(--m-dim)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .auth-method-tab{display:block;width:100%;min-height:46px;padding:0 14px;border:1px solid #3a3a3a;border-radius:0;background:transparent;color:var(--m-text);font:500 11px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .auth-method-tab.active{display:none}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .auth-method-tab:hover:not(.active){border-color:var(--m-text);color:var(--m-text)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .auth-method-tab:focus-visible{outline:2px solid var(--m-text);outline-offset:3px}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .auth-switch-line{margin:18px 0 0;padding:0;border:0;text-align:center;font-size:12.5px;color:var(--m-muted)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .auth-switch-line .link-btn{margin-left:4px;color:var(--m-text);font:500 12.5px var(--font-body);letter-spacing:.02em;text-transform:none}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] [data-auth-panel="forgot"] > .link-btn{display:block;margin:16px auto 0}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .verify-panel-links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:0;border:0}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .member-location-block{margin:20px 0 6px;padding-top:16px;border-top:1px solid var(--m-line)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .member-location-block .admin-microlabel{font:400 9.5px/1.2 var(--font-signature);letter-spacing:.14em;color:var(--m-text)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .member-location-block .admin-hint{font-size:12px;line-height:1.5;color:var(--m-muted)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-field .permission-label{font-family:var(--font-body);font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--m-muted)}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-field .permission-label input[type="checkbox"]{border:1px solid #3a3a3a;accent-color:#fff}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-status{margin-top:12px;color:var(--m-muted);font-size:12.5px;text-align:center}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-status:empty{margin:0}
+#memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-open-note{margin:24px 0 0;padding:16px 0 0;border-top:1px solid var(--m-line);text-align:center;font-size:11.5px;line-height:1.6;color:var(--m-dim)}
+#memberPortalDialog .auth-slogan{margin:14px 0 0;text-align:center;font:400 9.5px/1.6 var(--font-signature);letter-spacing:.16em;text-transform:uppercase;color:var(--m-dim)}
+@media (max-width:520px){
+  #memberPortalDialog:has(.portal-view[data-portal-view="prospect"]:not([hidden])){width:calc(100vw - 16px);max-height:calc(100dvh - 16px)}
+  #memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-login{padding:32px 20px 22px}
+  #memberPortalDialog .portal-view[data-portal-view="prospect"] .portal-field-row{grid-template-columns:1fr}
+}
+/* Booking modal summary on tablet/phone: one compact row (the heading
+   already names the session; the selected card shows its description). */
+@media (max-width:1100px){
+  #bookingDialog .booking-modal-summary{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:18px;border-top:1px solid var(--m-line)}
+  #bookingDialog .booking-modal-summary > div:first-child{display:none}
+  #bookingDialog .booking-modal-summary > div{flex-direction:column;align-items:flex-start;gap:4px;border-bottom:0;padding:10px 0 0}
+  #bookingDialog .booking-modal-summary dd{text-align:left}
+  #bookingDialog .booking-modal-summary-total{border-top:0;margin-top:0}
+  #bookingDialog .booking-modal-summary-total dd{font-size:13.5px}
+  #bookingDialog .booking-modal-slogan{display:none}
+  #bookingDialog .checkout-summary-desc{margin-bottom:14px}
+}
+@media (max-width:760px){
+  #bookingDialog .booking-modal-summary{grid-template-columns:1fr 1fr;row-gap:2px}
+  #bookingDialog .checkout-summary-desc{display:none}
+  #bookingDialog .checkout-summary-content h2{font-size:22px;margin-bottom:12px}
+}
+@media (max-width:1100px){#bookingDialog #bookingStepStrip{margin-right:0}}
