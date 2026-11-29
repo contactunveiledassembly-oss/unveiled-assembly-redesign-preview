@@ -37,15 +37,17 @@ import { initDigitalLibrary } from "./digital-library.js?v=1";
 import { initOwnerReports } from "./owner-reports.js?v=1";
 
 /* ---------------------------------------------------------------
-   Preview-mode safety lock. Only the real production domain may
-   perform actual Firebase sign-ins or database writes. Every other
-   host (the GitHub preview, localhost, etc.) runs in DEMO_MODE: the
-   auth functions below are replaced with sample, in-memory-only
-   equivalents so the preview site can never touch the real
-   ministry's users, bookings, or Firestore data. All the real
-   sign-in/booking/admin logic further down is unchanged — these
-   wrappers are the only interception point, and only take effect
-   off the production domain.
+   Local-preview mode (DEMO_MODE). Mock sign-in, sample data and the
+   "Preview build" footer run ONLY on an explicitly listed local
+   development host (LOCAL_DEV_HOSTS below). Every other host — the
+   production domain, GitHub Pages, a staging copy, or any unknown
+   host — always uses real Firebase Authentication and the real
+   database, protected by the Firestore security rules. When active,
+   the auth functions below are replaced with sample, in-memory-only
+   equivalents so a local preview never touches the real ministry's
+   users, bookings, or Firestore data. All the real sign-in/booking/
+   admin logic further down is unchanged — these wrappers are the only
+   interception point.
    --------------------------------------------------------------- */
 const PRODUCTION_HOSTS = ['theunveiledassembly.com', 'www.theunveiledassembly.com'];
 // Temporary Firebase Hosting preview channel for end-to-end Stripe
@@ -54,7 +56,9 @@ const PRODUCTION_HOSTS = ['theunveiledassembly.com', 'www.theunveiledassembly.co
 // Stripe test keys while this exists. Remove once launch testing is done.
 const SANDBOX_PREVIEW_HOST = /^unveiledassembly--stripe-sandbox-[a-z0-9]+\.web\.app$/;
 const IS_SANDBOX_PREVIEW = SANDBOX_PREVIEW_HOST.test(window.location.hostname);
-const DEMO_MODE = !PRODUCTION_HOSTS.includes(window.location.hostname) && !IS_SANDBOX_PREVIEW;
+// Explicit allowlist: being "not the production domain" is never enough.
+const LOCAL_DEV_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+const DEMO_MODE = LOCAL_DEV_HOSTS.includes(window.location.hostname) && !IS_SANDBOX_PREVIEW;
 // Declared here (not just where initOwnerSimulation() runs, far below)
 // because a couple of public-render functions near the top of the file
 // run synchronously during page load, before that later line executes —
@@ -701,7 +705,7 @@ function footerHtml(){
         <a href="https://www.instagram.com/unveiledassembly?igsi=Y2RhZXdmcTRneHJn&amp;utm_source=qr" target="_blank" rel="noopener noreferrer">Instagram</a>
       </div>
     </div>
-    <div class="footer-bottom">Preview build — not the live site</div>
+    ${DEMO_MODE ? '<div class="footer-bottom">Preview build — not the live site</div>' : ''}
   </footer>`;
 }
 
