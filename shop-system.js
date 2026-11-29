@@ -18,6 +18,17 @@ const PUBLIC_STATUSES = new Set(['published', 'coming_soon']);
 const RETIRED_TEST_PRODUCT_IDS = new Set(['testing-mvquvmo1', 'testing-2-mvrl7vrr']);
 const PRODUCT_TYPES = new Set(['digital', 'physical']);
 const PRODUCT_CATEGORIES = new Set(['digital', 'books', 'apparel']);
+// Storefront category row. A group appears only when at least one public
+// product is in it; "All" is always shown.
+export const STOREFRONT_CATEGORIES = Object.freeze([
+  { key: 'all', label: 'All', categories: null },
+  { key: 'digital-studies', label: 'Digital Studies', categories: ['digital'] },
+  { key: 'books', label: 'Books', categories: ['books'] },
+  { key: 'apparel', label: 'Apparel', categories: ['apparel'] }
+]);
+export function storefrontGroupFor(category){
+  return STOREFRONT_CATEGORIES.find(g => g.categories && g.categories.includes(category)) || null;
+}
 
 const DEFAULT_SETTINGS = Object.freeze({
   eyebrow: 'THE UNVEILED COLLECTION',
@@ -209,6 +220,7 @@ export function initShopSystem(context){
   let publicFilter = 'all';
   let publicSort = 'featured';
   let publicSearch = '';
+  { const c = new URLSearchParams(window.location.search).get('category'); if(c && STOREFRONT_CATEGORIES.some(g => g.key === c)) publicFilter = c; }
 
   function storageGet(key, fallback){
     try { const parsed = JSON.parse(localStorage.getItem(key)); return parsed ?? fallback; }
@@ -246,7 +258,7 @@ export function initShopSystem(context){
       document.body.insertAdjacentHTML('beforeend', `
         <div class="shop-cart-backdrop" id="shopCartBackdrop" hidden></div>
         <aside class="shop-cart" id="shopCartDialog" aria-labelledby="shopCartTitle" aria-hidden="true">
-          <div class="shop-cart-head"><h2 id="shopCartTitle">Your Bag</h2><button type="button" class="shop-icon-close" id="shopCartClose" aria-label="Close cart">×</button></div>
+          <div class="shop-cart-head"><h2 id="shopCartTitle">Shopping Cart</h2><button type="button" class="shop-icon-close" id="shopCartClose" aria-label="Close cart">×</button></div>
           <div class="shop-cart-items" id="shopCartItems"></div>
           <div class="shop-cart-foot">
             <label class="shop-discount-field" title="Discount codes are not available for Shop orders yet">
@@ -261,11 +273,22 @@ export function initShopSystem(context){
           </div>
         </aside>`);
     }
+    if(!document.getElementById('shopAddedPopover')){
+      document.body.insertAdjacentHTML('beforeend', `
+        <div class="shop-added-backdrop" id="shopAddedBackdrop" hidden></div>
+        <div class="shop-added" id="shopAddedPopover" role="dialog" aria-labelledby="shopAddedTitle" hidden>
+          <div class="shop-added-head"><p id="shopAddedTitle">Added to cart!</p><button type="button" class="shop-added-close" id="shopAddedClose" aria-label="Close">×</button></div>
+          <div class="shop-added-line" id="shopAddedLine"></div>
+          <div class="shop-added-actions"><button type="button" class="shop-added-view" id="shopAddedViewCart">View Cart (<span id="shopAddedCount">0</span>)</button><button type="button" class="shop-added-checkout" id="shopAddedCheckout">Checkout</button></div>
+        </div>`);
+    }
     if(!document.getElementById('shopQuickViewDialog')){
       document.body.insertAdjacentHTML('beforeend', `
         <dialog class="shop-quick-view" id="shopQuickViewDialog" aria-labelledby="shopQuickViewTitle">
           <button type="button" class="shop-icon-close shop-quick-close" id="shopQuickViewClose" aria-label="Close quick view">×</button>
-          <div id="shopQuickViewContent"></div>
+          <button type="button" class="shop-quick-step shop-quick-prev" data-quick-step="-1" aria-label="Previous product" hidden>‹</button>
+          <div class="shop-quick-panel" id="shopQuickViewContent"></div>
+          <button type="button" class="shop-quick-step shop-quick-next" data-quick-step="1" aria-label="Next product" hidden>›</button>
         </dialog>`);
     }
   }
@@ -281,12 +304,31 @@ export function initShopSystem(context){
     if(open) document.getElementById('shopCartClose')?.focus();
   }
 
+  // After adding: a small "Added to cart!" box with View Cart / Checkout.
+  function setAddedOpen(open){
+    const pop = document.getElementById('shopAddedPopover');
+    const back = document.getElementById('shopAddedBackdrop');
+    if(!pop || !back) return;
+    pop.hidden = !open; back.hidden = !open;
+    if(open) document.getElementById('shopAddedViewCart')?.focus();
+  }
+  function showAdded(productId, option){
+    const line = cart.find(l => l.productId === productId && (l.option || '') === (option || '')) || cart.find(l => l.productId === productId);
+    const lineNode = document.getElementById('shopAddedLine');
+    if(!line || !lineNode) return setCartOpen(true);
+    lineNode.innerHTML = `<div class="shop-added-image"${imageStyle(line.image)}></div><div class="shop-added-copy"><p>${esc(line.title)}</p><span>${line.quantity}x${line.option ? ' · ' + esc(line.option) : ''}</span></div><strong>${money(line.priceCents * line.quantity)}</strong>`;
+    document.getElementById('shopAddedCount').textContent = String(cart.reduce((sum, l) => sum + l.quantity, 0));
+    const go = document.getElementById('shopAddedCheckout');
+    go.disabled = !checkout;
+    setAddedOpen(true);
+  }
+
   function cartLineHtml(line){
     const image = line.image ? `<div class="shop-cart-line-image"${imageStyle(line.image)}></div>` : '<div class="shop-cart-line-image shop-image-empty"></div>';
     const quantity = line.type === 'digital'
-      ? '<span class="shop-digital-qty">Digital · 1 copy</span>'
+      ? '<span class="shop-digital-qty">1 · Digital</span>'
       : `<div class="shop-qty"><button type="button" data-cart-decrement aria-label="Decrease quantity">−</button><span data-cart-quantity>${line.quantity}</span><button type="button" data-cart-increment aria-label="Increase quantity">+</button></div>`;
-    return `<article class="shop-cart-line" data-cart-product-id="${esc(line.productId)}" data-cart-key="${esc(line.key)}">${image}<div class="shop-cart-line-copy"><span>${esc(typeLabel(line.type))}</span><h3>${esc(line.title)}</h3>${line.option ? `<p>${esc(line.option)}</p>` : ''}<div class="shop-cart-line-bottom">${quantity}<strong>${money(line.priceCents * line.quantity)}</strong></div><button type="button" class="shop-remove" data-cart-remove>Remove</button></div></article>`;
+    return `<article class="shop-cart-line" data-cart-product-id="${esc(line.productId)}" data-cart-key="${esc(line.key)}">${image}<div class="shop-cart-line-copy"><h3>${esc(line.title)}</h3>${line.option ? `<p>${esc(line.option)}</p>` : ''}</div><div class="shop-cart-line-qty">${quantity}</div><strong class="shop-cart-line-price">${money(line.priceCents * line.quantity)}</strong><button type="button" class="shop-remove" data-cart-remove aria-label="Remove ${esc(line.title)}">×</button></article>`;
   }
 
   function renderCart(){
@@ -295,7 +337,7 @@ export function initShopSystem(context){
     if(countNode) countNode.innerHTML = 'Cart <b id="cartCount">' + count + '</b>';
     const wrap = document.getElementById('shopCartItems');
     if(!wrap) return;
-    wrap.innerHTML = cart.length ? cart.map(cartLineHtml).join('') : `<div class="shop-cart-empty"><span class="shop-micro">Nothing here yet</span><h3>Your cart is empty.</h3><p>Explore the collection when you are ready.</p><a href="${base}shop/">Browse The Collection</a></div>`;
+    wrap.innerHTML = cart.length ? cart.map(cartLineHtml).join('') : `<div class="shop-cart-empty"><p>You have nothing in your shopping cart. <a href="${base}shop/" data-cart-continue>Continue Shopping</a></p></div>`;
     const subtotal = cartSubtotalCents(cart);
     const subtotalNode = document.getElementById('shopCartSubtotal');
     subtotalNode.textContent = money(subtotal);
@@ -341,7 +383,7 @@ export function initShopSystem(context){
     if(result.added){
       const quickDialog = document.getElementById('shopQuickViewDialog');
       if(quickDialog?.open) quickDialog.close();
-      saveCart(); setCartOpen(true);
+      saveCart(); showAdded(id, option);
       if(announceNode) announceNode.textContent = result.reason === 'incremented' ? 'Quantity updated.' : 'Added to cart.';
     } else if(result.reason === 'digital-duplicate'){
       if(announceNode) announceNode.textContent = 'This digital resource is already in your cart.';
@@ -355,19 +397,35 @@ export function initShopSystem(context){
     }
   }
 
+  // "Sold Out" / "Coming Soon" shown to the right of the product name.
+  function availabilityNote(p){
+    if(p.status === 'coming_soon') return 'Coming Soon';
+    if(p.type === 'physical' && p.trackInventory && (p.stock === null || p.stock < 1)) return 'Sold Out';
+    return '';
+  }
+  function galleryImages(p){
+    return [p.image, ...p.images].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
+  }
+  // Square image (a second photo fades in on hover when there is one),
+  // a Quick View button on hover, then name and price underneath.
   function productCardHtml(product){
     const p = normalizeProduct(product);
-    const purchasable = productIsPurchasable(p);
+    const href = `${base}shop/product.html?id=${encodeURIComponent(p.id)}`;
+    const note = availabilityNote(p);
+    const alt = galleryImages(p)[1];
     return `<article class="shop-product-card" data-product-id="${esc(p.id)}" data-product-type="${esc(p.type)}" data-product-category="${esc(p.category)}" data-price-cents="${p.priceCents === null ? '' : p.priceCents}">
-      <a class="shop-product-image" data-product-link href="${base}shop/product.html?id=${encodeURIComponent(p.id)}" aria-label="View ${esc(p.title)}"${imageStyle(p.image)}>${p.image ? '' : coverCardHtml(p)}</a>
-      <div class="shop-product-card-hover"><button type="button" data-quick-view="${esc(p.id)}">Quick View</button><button type="button" data-add-to-cart="${esc(p.id)}"${purchasable ? '' : ' disabled'}>${purchasable ? 'Add To Cart' : 'Coming Soon'}</button></div>
-      <div class="shop-product-card-copy"><a data-product-link href="${base}shop/product.html?id=${encodeURIComponent(p.id)}"><h3>${esc(p.title)}</h3></a><span class="shop-product-type">${esc(p.isPlaceholder ? 'Development Preview' : typeLabel(p.type))}</span><p class="shop-product-price">${esc(money(p.priceCents))}</p></div>
+      <div class="shop-product-media">
+        <a class="shop-product-image" data-product-link href="${href}" aria-label="View ${esc(p.title)}"${imageStyle(p.image)}>${p.image ? '' : coverCardHtml(p)}${alt ? `<span class="shop-product-image-alt"${imageStyle(alt)}></span>` : ''}</a>
+        <div class="shop-quick-view-wrap"><button type="button" class="shop-quick-view-trigger" data-quick-view="${esc(p.id)}" aria-label="Quick view: ${esc(p.title)}">Quick View</button></div>
+      </div>
+      <div class="shop-product-card-copy"><div class="shop-product-title-row"><a data-product-link href="${href}"><h3>${esc(p.title)}</h3></a>${note ? `<span class="shop-product-mark">${esc(note)}</span>` : ''}</div><p class="shop-product-price">${esc(money(p.priceCents))}</p></div>
     </article>`;
   }
 
   function sortedFilteredProducts(){
     const q = publicSearch.trim().toLowerCase();
-    const filtered = publicProducts().filter(p => (publicFilter === 'all' || p.category === publicFilter) &&
+    const group = STOREFRONT_CATEGORIES.find(g => g.key === publicFilter);
+    const filtered = publicProducts().filter(p => (!group || !group.categories || group.categories.includes(p.category)) &&
       (!q || p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)));
     return filtered.sort((a, b) => {
       if(publicSort === 'title') return a.title.localeCompare(b.title);
@@ -378,16 +436,31 @@ export function initShopSystem(context){
   }
 
   function applySettings(){
-    const map = { shopHeroEyebrow: settings.eyebrow, shopHeroTitle: settings.title, shopHeroTagline: settings.tagline, shopHeroDescription: settings.description, shopHeroButton: settings.buttonLabel };
+    // The storefront heading is the fixed "THE UNVEILED / SHOP." mark; the
+    // owner's Appearance words still apply wherever those ids exist.
+    const map = { shopHeroTagline: settings.tagline, shopHeroDescription: settings.description, shopHeroButton: settings.buttonLabel };
     Object.entries(map).forEach(([id, value]) => { const node = document.getElementById(id); if(node) node.textContent = value; });
   }
 
+  // Category row: All + every group that has a public product, as plain
+  // text separated by thin bars (a dropdown on phones).
+  function renderCategoryNav(){
+    const nav = document.getElementById('shopCategoryButtons');
+    if(!nav) return;
+    const used = new Set(publicProducts().map(p => (storefrontGroupFor(p.category) || {}).key).filter(Boolean));
+    const groups = STOREFRONT_CATEGORIES.filter(g => g.key === 'all' || used.has(g.key));
+    if(!groups.some(g => g.key === publicFilter)) publicFilter = 'all';
+    nav.innerHTML = groups.map(g => `<button type="button" class="shop-category-tab${g.key === publicFilter ? ' active' : ''}" data-shop-category="${g.key}" aria-pressed="${g.key === publicFilter}">${esc(g.label)}</button>`).join('<span class="shop-category-sep" aria-hidden="true">|</span>');
+    const select = document.getElementById('shopCategoryFilter');
+    if(select){ select.innerHTML = groups.map(g => `<option value="${g.key}">${esc(g.label)}</option>`).join(''); select.value = publicFilter; }
+  }
   function renderCollection(){
     applySettings();
+    renderCategoryNav();
     const grid = document.getElementById('shopProductGrid');
     if(!grid) return;
     const visible = sortedFilteredProducts();
-    grid.innerHTML = visible.length ? visible.map(productCardHtml).join('') : `<div class="shop-collection-empty"><span class="shop-micro">Collection Update</span><h3>${publicFilter === 'all' ? 'The collection is being prepared.' : 'Nothing has been released in this category yet.'}</h3><p>Return soon for new study resources and ministry goods.</p></div>`;
+    grid.innerHTML = visible.length ? visible.map(productCardHtml).join('') : `<div class="shop-collection-empty"><h3>${publicSearch.trim() ? 'No results found.' : publicFilter === 'all' ? 'The collection is being prepared.' : 'Nothing has been released in this category yet.'}</h3><p>${publicSearch.trim() ? 'Try a different search or category.' : 'Return soon for new study resources and ministry goods.'}</p></div>`;
     const count = document.getElementById('shopResultCount');
     if(count) count.textContent = visible.length + ' ' + (visible.length === 1 ? 'product' : 'products');
   }
@@ -411,19 +484,32 @@ export function initShopSystem(context){
     return `${optionSelect}${preview}${digitalNote}<button class="shop-primary-action" type="button" data-add-to-cart="${esc(p.id)}"${purchasable ? '' : ' disabled'}>${purchasable ? 'Add To Cart' : p.status === 'coming_soon' ? 'Coming Soon' : 'Unavailable'}</button><div class="shop-action-status" data-shop-action-status aria-live="polite">${location === 'detail' && !purchasable ? 'Purchasing is not active for this item.' : ''}</div>`;
   }
 
+  function galleryHtml(p, mainId){
+    const gallery = galleryImages(p);
+    const thumbs = gallery.length > 1
+      ? `<div class="shop-gallery-thumbs" role="list">${gallery.map((src, i) => `<button type="button" role="listitem" class="shop-gallery-thumb${i === 0 ? ' active' : ''}" data-gallery-image="${esc(assetUrl(src))}" aria-label="Show image ${i + 1} of ${gallery.length}"${imageStyle(src)}></button>`).join('')}</div>` : '';
+    return `${thumbs}<div class="shop-detail-image" id="${mainId}" data-gallery-main${imageStyle(gallery[0] || '')}>${gallery.length ? '' : coverCardHtml(p)}</div>`;
+  }
   function openQuickView(id, message = ''){
     const p = productById(id);
     const dialog = document.getElementById('shopQuickViewDialog');
     const wrap = document.getElementById('shopQuickViewContent');
     if(!p || !dialog || !wrap) return;
     wrap.dataset.productId = p.id;
-    wrap.innerHTML = `<div class="shop-quick-grid"><div class="shop-quick-image"${imageStyle(p.image)}>${p.image ? '' : coverCardHtml(p)}</div><div class="shop-quick-copy"><span class="shop-micro">${esc(categoryLabel(p.category))}</span><h2 id="shopQuickViewTitle">${esc(p.title)}</h2><p class="shop-quick-price">${esc(money(p.priceCents))} <span>·</span> ${esc(formatLabel(p.type))}</p><p>${esc(p.description || 'Product details will be added by the ministry owner.')}</p>${productControlHtml(p, 'quick')}<a class="shop-text-link" href="${base}shop/product.html?id=${encodeURIComponent(p.id)}">View Full Details ↗</a></div></div>`;
+    const note = availabilityNote(p);
+    wrap.innerHTML = `<div class="shop-quick-grid"><div class="shop-quick-gallery${galleryImages(p).length > 1 ? ' has-thumbs' : ''}">${galleryHtml(p, 'shopQuickMain')}</div><div class="shop-quick-copy"><h2 id="shopQuickViewTitle">${esc(p.title)}</h2><p class="shop-quick-price">${esc(money(p.priceCents))}</p>${note ? `<p class="shop-detail-mark">${esc(note)}</p>` : ''}${productControlHtml(p, 'quick')}<a class="shop-text-link" href="${base}shop/product.html?id=${encodeURIComponent(p.id)}">View Full Item</a></div></div>`;
     if(message) wrap.querySelector('[data-shop-action-status]').textContent = message;
+    // Previous / next only make sense on the collection page.
+    const list = document.getElementById('shopProductGrid') ? sortedFilteredProducts().map(x => x.id) : [];
+    dialog.querySelectorAll('[data-quick-step]').forEach(btn => { btn.hidden = list.length < 2 || !list.includes(p.id); });
     if(!dialog.open) dialog.showModal();
   }
-
-  function accordionItemHtml(title, bodyHtml){
-    return `<details class="shop-accordion-item"><summary>${esc(title)}<span class="shop-accordion-icon" aria-hidden="true"></span></summary><div class="shop-accordion-body">${bodyHtml}</div></details>`;
+  function stepQuickView(step){
+    const list = sortedFilteredProducts().map(x => x.id);
+    const current = document.getElementById('shopQuickViewContent')?.dataset.productId;
+    const i = list.indexOf(current);
+    if(i < 0 || list.length < 2) return;
+    openQuickView(list[(i + step + list.length) % list.length]);
   }
 
   function renderProductDetail(){
@@ -440,27 +526,20 @@ export function initShopSystem(context){
     wrap.dataset.productId = p.id;
     document.title = p.title + ' | The Unveiled Assembly';
     const description = p.description || 'Product details will be added by the ministry owner.';
-    const includedHtml = p.included.length ? `<ul>${p.included.map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : `<p>Details will be added by the ministry owner.</p>`;
-    const deliveryText = p.delivery || (p.type === 'digital'
-      ? 'Secure delivery details will be provided when this resource is released.'
-      : 'Shipping details will be provided when this item is released.');
-    const accordion = p.type === 'digital'
-      ? accordionItemHtml('Description', `<p>${esc(description)}</p>`) +
-        accordionItemHtml('What’s Included', includedHtml) +
-        accordionItemHtml('Download & Access', `<p>${esc(deliveryText)}</p>`)
-      : accordionItemHtml('Description', `<p>${esc(description)}</p>`) +
-        accordionItemHtml('Product Details', includedHtml) +
-        accordionItemHtml('Shipping & Returns', `<p>${esc(deliveryText)}</p>`);
-    wrap.innerHTML = `<div class="shop-detail-breadcrumb"><a href="${base}shop/">Shop</a><span>/</span><span>${esc(categoryLabel(p.category))}</span></div>
-      <h1>${esc(p.title)}</h1>
-      <p class="shop-detail-priceline">${esc(money(p.priceCents))} <span>·</span> ${esc(formatLabel(p.type))}</p>
-      <div class="shop-detail-rule"></div>
-      <div class="shop-detail-image"${imageStyle(p.image)}>${p.image ? '' : coverCardHtml(p)}</div>
-      <p class="shop-detail-description">${esc(description)}</p>
-      <p class="shop-detail-access-line">${esc(accessLineLabel(p.type))}</p>
-      ${productControlHtml(p, 'detail')}
-      <div class="shop-detail-rule"></div>
-      <div class="shop-accordion">${accordion}</div>`;
+    const included = p.included.length ? `<ul>${p.included.map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : '';
+    const note = availabilityNote(p);
+    wrap.innerHTML = `<nav class="shop-detail-breadcrumb" aria-label="Breadcrumb"><a href="${base}shop/">SHOP</a><span aria-hidden="true">›</span><span aria-current="page">${esc(p.title)}</span></nav>
+      <div class="shop-detail-layout">
+        <div class="shop-detail-gallery${galleryImages(p).length > 1 ? ' has-thumbs' : ''}">${galleryHtml(p, 'shopGalleryMain')}</div>
+        <div class="shop-detail-info">
+          <h1>${esc(p.title)}</h1>
+          ${p.subtitle ? `<p class="shop-detail-subtitle">${esc(p.subtitle)}</p>` : ''}
+          <p class="shop-detail-priceline">${esc(money(p.priceCents))}</p>
+          ${note ? `<p class="shop-detail-mark">${esc(note)}</p>` : ''}
+          <div class="shop-detail-description"><p>${esc(description)}</p>${included}${p.delivery ? `<p>${esc(p.delivery)}</p>` : ''}</div>
+          ${productControlHtml(p, 'detail')}
+        </div>
+      </div>`;
   }
 
   function wirePublic(){
@@ -473,8 +552,6 @@ export function initShopSystem(context){
     document.getElementById('shopCategoryButtons')?.addEventListener('click', event => {
       const btn = event.target.closest('[data-shop-category]'); if(!btn) return;
       publicFilter = btn.dataset.shopCategory;
-      document.querySelectorAll('[data-shop-category]').forEach(node => node.classList.toggle('active', node === btn));
-      if(filter) filter.value = publicFilter;
       renderCollection();
     });
     document.getElementById('shopHeroButton')?.addEventListener('click', event => {
@@ -492,9 +569,15 @@ export function initShopSystem(context){
     document.getElementById('shopEmptyCart')?.addEventListener('click', () => { cart = []; saveCart(); });
     document.getElementById('shopCheckoutBtn')?.addEventListener('click', startCheckout);
     document.getElementById('shopQuickViewClose')?.addEventListener('click', () => document.getElementById('shopQuickViewDialog')?.close());
+    document.querySelectorAll('[data-quick-step]').forEach(btn => btn.addEventListener('click', () => stepQuickView(Number(btn.dataset.quickStep))));
+    document.getElementById('shopAddedClose')?.addEventListener('click', () => setAddedOpen(false));
+    document.getElementById('shopAddedBackdrop')?.addEventListener('click', () => setAddedOpen(false));
+    document.getElementById('shopAddedViewCart')?.addEventListener('click', () => { setAddedOpen(false); setCartOpen(true); });
+    document.getElementById('shopAddedCheckout')?.addEventListener('click', () => { setAddedOpen(false); setCartOpen(true); startCheckout(); });
     document.getElementById('shopQuickViewDialog')?.addEventListener('click', event => { if(event.target === event.currentTarget) event.currentTarget.close(); });
-    document.addEventListener('keydown', event => { if(event.key === 'Escape') setCartOpen(false); });
+    document.addEventListener('keydown', event => { if(event.key === 'Escape'){ setAddedOpen(false); setCartOpen(false); } });
     document.addEventListener('click', event => {
+      if(event.target.closest('[data-cart-continue]') && document.getElementById('shopProductGrid')){ event.preventDefault(); setCartOpen(false); return; }
       const quick = event.target.closest('[data-quick-view]');
       if(quick){ openQuickView(quick.dataset.quickView); return; }
       const add = event.target.closest('[data-add-to-cart]');
@@ -506,9 +589,10 @@ export function initShopSystem(context){
       }
       const gallery = event.target.closest('[data-gallery-image]');
       if(gallery){
-        const main = document.getElementById('shopGalleryMain');
+        const box = gallery.closest('.shop-detail-gallery, .shop-quick-gallery') || document;
+        const main = box.querySelector('[data-gallery-main]');
         if(main) main.style.backgroundImage = `url("${gallery.dataset.galleryImage.replace(/"/g, '%22')}")`;
-        document.querySelectorAll('[data-gallery-image]').forEach(node => node.classList.toggle('active', node === gallery));
+        box.querySelectorAll('[data-gallery-image]').forEach(node => node.classList.toggle('active', node === gallery));
         return;
       }
       const cartLine = event.target.closest('[data-cart-key]');

@@ -10,48 +10,25 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&family=Inter:wght@300;400;500;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../styles.css?v=brand-20261129" />
+  <link rel="stylesheet" href="../styles.css?v=shop-20261129" />
 </head>
 <body data-page="shop" data-base="../">
   <div class="grain"></div>
 
   <main class="shop-page">
-    <header class="shop-hero">
-      <div class="shop-hero-image" aria-hidden="true"></div>
-      <div class="shop-hero-content">
-        <p class="shop-micro reveal" id="shopHeroEyebrow">THE UNVEILED COLLECTION</p>
-        <h1 class="reveal" id="shopHeroTitle">THE SHOP</h1>
-        <p class="shop-hero-tagline reveal" id="shopHeroTagline">RESOURCES FOR A DEEPER UNDERSTANDING OF SCRIPTURE.</p>
-        <p class="shop-hero-description reveal" id="shopHeroDescription">Digital studies, workbooks, and resources designed to encourage your walk with Christ. Every resource is created with purpose, to help you grow, go deeper, and live what you learn.</p>
-        <a class="shop-primary-link reveal" id="shopHeroButton" href="#shopCollection">BROWSE THE COLLECTION</a>
-      </div>
-      <div class="shop-hero-index" aria-hidden="true"><span>COLLECTION 001</span><span>STUDY · FORMATION · PRACTICE</span></div>
-    </header>
+    <h1 class="shop-title" id="shopHeroTitle">SHOP</h1>
 
-    <section class="shop-collection" id="shopCollection" aria-labelledby="shopCollectionTitle">
+    <section class="shop-collection" id="shopCollection" aria-labelledby="shopHeroTitle">
+      <!-- Filled from the products that exist (shop-system.js renderCategoryNav). -->
       <nav class="shop-category-tabs" id="shopCategoryButtons" aria-label="Shop categories">
-        <button type="button" class="shop-category-tab active" data-shop-category="all">All Products</button>
-        <button type="button" class="shop-category-tab" data-shop-category="digital">Digital Study Resources</button>
-        <button type="button" class="shop-category-tab" data-shop-category="books">Physical Study Books</button>
-        <button type="button" class="shop-category-tab" data-shop-category="apparel">Apparel &amp; Accessories</button>
+        <button type="button" class="shop-category-tab active" data-shop-category="all" aria-pressed="true">All</button>
       </nav>
-      <div class="shop-collection-head">
-        <span class="shop-result-count" id="shopResultCount">0 products</span>
-        <div class="shop-controls">
-          <label class="shop-search-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input type="search" id="shopSearch" placeholder="Search the collection…" /></label>
-          <select id="shopSort" aria-label="Sort"><option value="featured">Sort: Featured</option><option value="title">Title A–Z</option><option value="price-asc">Price: Low to High</option><option value="price-desc">Price: High to Low</option></select>
-          <select id="shopCategoryFilter" hidden><option value="all">All Resources</option><option value="digital">Digital Study Resources</option><option value="books">Physical Study Books</option><option value="apparel">Apparel &amp; Accessories</option></select>
-        </div>
-      </div>
-      <div class="shop-product-grid" id="shopProductGrid" aria-live="polite"><div class="shop-collection-empty"><span class="shop-micro">Collection Update</span><h3>Loading the collection…</h3></div></div>
-    </section>
-
-    <section class="shop-closing reveal">
-      <div><span class="shop-micro">Christ Revealed</span><h2>Resources with<br>revelation at the center.</h2></div>
-      <p>Every future release will be added with care—never filler, never noise. Only what serves a deeper understanding of Scripture and a life transformed by truth.</p>
+      <div class="shop-category-select"><label for="shopCategoryFilter">Categories</label><select id="shopCategoryFilter"><option value="all">All</option></select></div>
+      <p class="store-visually-hidden" id="shopResultCount" aria-live="polite">0 products</p>
+      <div class="shop-product-grid" id="shopProductGrid"><div class="shop-collection-empty"><p>Loading…</p></div></div>
     </section>
   </main>
 
-  <script type="module" src="../app.js?v=brand-20261129"></script>
+  <script type="module" src="../app.js?v=shop-20261129"></script>
 </body>
 </html>
