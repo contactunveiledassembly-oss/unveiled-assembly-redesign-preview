@@ -30,7 +30,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-functions.js";
 import { initSiteManagement } from "./site-management.js?v=int-20261130";
-import * as TeachingCore from "./teaching-platform.js?v=int-20261130";
+import * as TeachingCore from "./teaching-platform.js?v=tp-20261130";
 import { initEventsSystem } from "./events-system.js?v=5";
 import { initOwnerSimulation } from "./owner-simulation.js?v=2";
 // shop-admin.js imports shop-system.js with this same ?v= — keep them
