@@ -3991,6 +3991,7 @@ let TEACHING_PAGE_SETTINGS = {
 // with a cancelled and a rescheduled meeting. Never reaches the live site
 // (production starts with TEACHINGS = {} and reads published records).
 (function addTeachingPlatformSamples(){
+  if(!DEMO_MODE) return;
   const rel = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   Object.assign(DEMO_TEACHINGS['demo-foundations'], {
     kind: 'series', status: 'registration-open', date: rel(-14), registration: { lateJoin: true },
@@ -4267,13 +4268,14 @@ async function loadTeachingPageConfig(){
     const snap = await getDocs(teachingsQuery);
     const map = {};
     snap.forEach(d => { map[d.id] = { id: d.id, ...d.data() }; });
-    // Real classes always win. Until the first one is published, the live
-    // site shows the sample classes so the owner can see the full design
-    // (owner request, Oct 27 2026); their Register buttons can't create
-    // real registrations (see SAMPLE_TEACHING_IDS).
-    TEACHINGS = Object.keys(map).length ? map : DEMO_TEACHINGS;
+    // The live site shows only published teaching records (Nov 2026
+    // owner direction: no fictional classes presented as real offerings).
+    // Until the first one is published the directory shows its "New
+    // Teachings Coming Soon" state. Sample classes stay in the local
+    // preview (DEMO_MODE) only.
+    TEACHINGS = map;
   } catch (err) {
-    if(!Object.keys(TEACHINGS).length) TEACHINGS = DEMO_TEACHINGS;
+    console.warn('[teachings] could not load teachings', err);
   }
 }
 let teachingPageConfigLoad = Promise.resolve();
@@ -15864,6 +15866,9 @@ function renderFeaturedTeaching(){
   wrap.setAttribute('aria-busy', teachingsLoaded ? 'false' : 'true');
   if(!teachingsLoaded){ wrap.className = 'teaching-hero teaching-hero-pending'; wrap.innerHTML = ''; return; }
   if(!t){
+    // Nothing published yet: the directory below already says new
+    // teachings are coming, so the featured block stays out of the way.
+    wrap.hidden = true;
     wrap.className = 'teaching-hero';
     wrap.innerHTML = teachingHeroMediaHtml({ artwork: { hero: TEACHING_EMPTY_ART, overlayStrength: 30 } }) +
       '<div class="teaching-hero-content reveal">' +
