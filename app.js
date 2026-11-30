@@ -29,7 +29,7 @@ import {
   getDocs, updateDoc, deleteDoc, serverTimestamp, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-functions.js";
-import { initSiteManagement } from "./site-management.js?v=5";
+import { initSiteManagement } from "./site-management.js?v=content-20261130";
 import { initEventsSystem } from "./events-system.js?v=5";
 import { initOwnerSimulation } from "./owner-simulation.js?v=2";
 import { initShopSystem } from "./shop-system.js?v=storefront-20261129";
@@ -4282,12 +4282,12 @@ const DEFAULT_CLASS_REVIEWS = [
 // frame before a real fetch resolves.
 // Prayer requests are private submissions, never shown to visitors, so
 // production starts that one genuinely empty — nothing to preview there.
-// Testimonials/reviews ARE public showcase content, so production starts
-// with the same example cards DEMO_MODE shows (same reasoning as
-// Teachings below): gives the page a sense of the finished layout until
-// real published ones exist, which then always replace them for good.
+// Testimonials and class reviews: production shows ONLY genuine,
+// owner-published items (Nov 2026 owner direction). The fictional sample
+// cards stay in the local preview; until a real testimony is published
+// the public section stays hidden.
 let PRAYER_REQUESTS = DEMO_MODE ? loadStoredJson(MINISTRY_STORAGE_KEYS.prayerRequests, DEFAULT_PRAYER_REQUESTS) : [];
-let TESTIMONIALS = DEMO_MODE ? loadStoredJson(MINISTRY_STORAGE_KEYS.testimonials, DEFAULT_TESTIMONIALS) : [...DEFAULT_TESTIMONIALS];
+let TESTIMONIALS = DEMO_MODE ? loadStoredJson(MINISTRY_STORAGE_KEYS.testimonials, DEFAULT_TESTIMONIALS) : [];
 // The live site only ever shows real, owner-published class reviews —
 // the sample cards stay in the preview build (Oct 2026 owner brief).
 let CLASS_REVIEWS = DEMO_MODE ? loadStoredJson(MINISTRY_STORAGE_KEYS.classReviews, DEFAULT_CLASS_REVIEWS) : [];
@@ -4456,9 +4456,7 @@ async function loadPublishedMinistryContent(){
     ]);
     const testimonials = []; testimonySnap.forEach(d => testimonials.push({ id: d.id, ...d.data() }));
     const reviews = []; reviewSnap.forEach(d => reviews.push({ id: d.id, ...d.data() }));
-    // Once a real published one exists it always wins — until then, keep
-    // showing the example cards instead of an empty section.
-    if(testimonials.length) TESTIMONIALS = testimonials;
+    TESTIMONIALS = testimonials;
     if(reviews.length) CLASS_REVIEWS = reviews;
   } catch (err) {
     console.error('[ministry] could not load published testimonials/reviews', err);

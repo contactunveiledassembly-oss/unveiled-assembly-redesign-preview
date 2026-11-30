@@ -5362,3 +5362,34 @@ body .shop-quick-view > button:focus-visible{outline:1px solid #000;outline-offs
   #bookingDialog .checkout-summary-content h2{font-size:22px;margin-bottom:12px}
 }
 @media (max-width:1100px){#bookingDialog #bookingStepStrip{margin-right:0}}
+
+/* ==================================================================
+   Give page: typographic panels (Nov 2026)
+   The illustrative "concept imagery" photos are replaced by black
+   typographic panels. If the owner uploads a real photo (Owner Portal →
+   Website → Give), the inline background wins and .give-has-photo
+   hides the type, so the panel becomes that photo again.
+   ================================================================== */
+body[data-page="give"] .gv-hero-media{background-image:none;background-color:#000}
+body[data-page="give"] :is(.give-feature-media,.give-story-image,.gv-donate-image){background-image:none;background-color:#000}
+body[data-page="give"] .give-feature-media:not(.give-has-photo){filter:none;transform:none;border-left:1px solid #252525}
+body[data-page="give"] .give-feature-media:not(.give-has-photo)::after{content:none}
+body[data-page="give"] .give-story-image{position:relative;border:1px solid #252525}
+body[data-page="give"] .give-story-media.give-has-photo .give-story-image{border:0}
+body[data-page="give"] .gv-donate-image:not(.give-has-photo){border-right:1px solid #252525}
+body[data-page="give"] .gv-donate-image:not(.give-has-photo) .gv-donate-image-overlay{display:none}
+.give-type-panel{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:clamp(28px,4vw,48px)}
+.give-has-photo .give-type-panel{display:none}
+.give-type-kicker,.give-type-foot{font:400 10.5px/1.5 var(--font-signature);letter-spacing:.16em;text-transform:uppercase;color:#a7a7a7}
+.give-type-panel strong{font:var(--weight-thin,250) clamp(52px,6.2vw,104px)/.98 var(--font-display);letter-spacing:.02em;text-transform:uppercase;color:#fff}
+@media(max-width:760px){
+  body[data-page="give"] .give-feature-media:not(.give-has-photo){min-height:340px;border-left:0;border-top:1px solid #252525}
+  body[data-page="give"] .give-story-image{min-height:360px}
+  .give-type-panel strong{font-size:clamp(44px,13vw,64px)}
+}
+/* The event schedule/location are hidden (no date yet) via [hidden]; the
+   component's own display:grid would otherwise override it. */
+body[data-page="give"] :is(.give-event-schedule,.give-event-location)[hidden]{display:none}
+/* The old photo caption rule (.give-feature-media span) positioned every
+   span absolutely; the panel's own labels stay in normal flow. */
+body[data-page="give"] .give-feature-media .give-type-panel span{position:static;left:auto;bottom:auto;z-index:auto;border-left:0;padding-left:0}
