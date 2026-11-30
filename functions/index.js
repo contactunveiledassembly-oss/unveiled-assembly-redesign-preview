@@ -219,6 +219,11 @@ async function priceTeaching(id, uid){
   if(!teachingSnap.exists) throw new HttpsError('failed-precondition', 'This class is no longer available.');
   const teaching = teachingSnap.data();
   if(['cancelled', 'completed', 'draft'].includes(teaching.status)) throw new HttpsError('failed-precondition', 'Registration for this class is closed.');
+  // Same owner-configured rules the website shows (deadline, late
+  // registration for a series, capacity) — enforced here, not only in
+  // the page. A full class can't be paid into; that's the waitlist.
+  const seatState = teachingPolicy.registrationState(teaching, { now: Date.now(), enrolledCount: await confirmedEnrollmentCount(reg.teachingId) });
+  if(!seatState.open || seatState.action === 'waitlist') throw new HttpsError('failed-precondition', seatState.reason === 'full' || seatState.action === 'waitlist' ? 'This class is full. Please join the waitlist instead.' : seatState.label + '.');
   const subtotalCents = teaching.isFree ? 0 : dollarsToCents(teaching.price);
   const { discountCents, code } = await verifiedDiscountCents(reg, id, 'teachingRegistrations', 'teaching', subtotalCents);
   return {
@@ -226,6 +231,73 @@ async function priceTeaching(id, uid){
     lines: [{ name: teaching.title || 'Class Registration', description: [teaching.date, teaching.startTime].filter(Boolean).join(' at '), unitCents: subtotalCents - discountCents, quantity: 1 }]
   };
 }
+
+async function confirmedEnrollmentCount(teachingId, tx){
+  const q = db.collection('classEnrollments').where('teachingId', '==', teachingId).where('status', '==', 'confirmed');
+  const snap = tx ? await tx.get(q) : await q.get();
+  return snap.size;
+}
+function newTeachingConfirmationId(){ return 'UA-T' + crypto.randomBytes(4).toString('hex').toUpperCase(); }
+
+/* ---------------------------------------------------------------
+   joinTeaching — free registrations, automatic group membership and
+   membership requests. The only way a member can get a free seat:
+   classEnrollments (what unlocks meeting links, classroom materials
+   and announcements) stays server/owner-written in firestore.rules.
+   Paid teachings still go through createCheckoutSession (priceTeaching
+   above applies the same rules). Everything is decided from the
+   teaching record via teaching-policy.js, never from the request.
+   --------------------------------------------------------------- */
+exports.joinTeaching = onCall({ cors: ALLOWED_RETURN_ORIGINS }, async request => {
+  const uid = request.auth ? request.auth.uid : null;
+  if(!uid) throw new HttpsError('unauthenticated', 'Please sign in to register.');
+  const data = request.data || {};
+  const teachingId = String(data.teachingId || '');
+  if(!/^[A-Za-z0-9_-]{1,120}$/.test(teachingId)) throw new HttpsError('invalid-argument', 'That teaching could not be found.');
+  const text = (v, max) => String(v || '').trim().slice(0, max);
+  const person = {
+    firstName: text(data.firstName, 80), lastName: text(data.lastName, 80),
+    phone: text(data.phone, 32), smsConsent: data.smsConsent === true,
+    email: (request.auth.token && request.auth.token.email) || text(data.email, 200)
+  };
+  if(!person.firstName || !person.lastName) throw new HttpsError('invalid-argument', 'Please enter your first and last name.');
+  const teachingRef = db.doc('teachings/' + teachingId);
+  const enrollRef = db.doc('classEnrollments/' + teachingId + '_' + uid);
+  return db.runTransaction(async tx => {
+    const tSnap = await tx.get(teachingRef);
+    if(!tSnap.exists || tSnap.data().status === 'draft') throw new HttpsError('not-found', 'That teaching could not be found.');
+    const t = tSnap.data();
+    const policy = teachingPolicy.teachingPolicy(t);
+    if(policy.paid) throw new HttpsError('failed-precondition', 'This teaching has a registration fee. Please use the registration form.');
+    const mine = await tx.get(db.collection('teachingRegistrations').where('teachingId', '==', teachingId).where('uid', '==', uid));
+    const active = mine.docs.map(d => ({ id: d.id, ...d.data() })).find(r => !['cancelled', 'declined', 'refunded', 'removed'].includes(r.status));
+    if(active) return { status: active.status, registrationId: active.id, confirmationId: active.confirmationId || '', existing: true };
+    const state = teachingPolicy.registrationState(t, { now: Date.now(), enrolledCount: await confirmedEnrollmentCount(teachingId, tx) });
+    if(!state.open) throw new HttpsError('failed-precondition', state.label + '.');
+    if(state.action === 'waitlist') throw new HttpsError('resource-exhausted', 'This teaching is full. Please join the waitlist.');
+    const needsApproval = state.action === 'request';
+    const regRef = db.collection('teachingRegistrations').doc();
+    const confirmationId = newTeachingConfirmationId();
+    tx.set(regRef, {
+      teachingId, uid, ...person,
+      teachingTitle: t.title || '', teachingKind: policy.kind,
+      status: needsApproval ? 'pending_approval' : 'confirmed',
+      accessGranted: !needsApproval, amountPaid: 0, paymentStatus: 'free', source: 'join-teaching',
+      confirmationId, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+    });
+    if(!needsApproval){
+      tx.set(enrollRef, {
+        memberUid: uid, teachingId, registrationId: regRef.id, confirmationId,
+        status: 'confirmed', paymentStatus: 'free', accessSource: 'free-registration',
+        enrolledAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+      });
+    }
+    memberNotice(tx, uid, needsApproval ? 'membership-requested' : 'registration-confirmed',
+      needsApproval ? 'Membership Request Received' : (policy.kind === 'group' ? 'Welcome To The Group' : 'Classroom Access Ready'),
+      (t.title || 'Your teaching') + (needsApproval ? ' — the ministry will review your request.' : ' — your classroom is now available.'), 'classes');
+    return { status: needsApproval ? 'pending_approval' : 'confirmed', registrationId: regRef.id, confirmationId, existing: false };
+  });
+});
 
 // Mirrors productIsPurchasable() in shop-system.js. Draft, Coming Soon
 // and archived products can never be bought; products marked "test
@@ -266,6 +338,7 @@ async function shopStoreSettings(){
 // Pure pricing rules (no database) live in shop-pricing.js so they can
 // be unit-tested: tests/shop-pricing.test.mjs.
 const pricing = require('./shop-pricing');
+const teachingPolicy = require('./teaching-policy');
 const easternToday = pricing.easternToday;
 const allocateDiscount = pricing.allocateDiscount;
 const stripeLinesFor = pricing.stripeLinesFor;
