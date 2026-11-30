@@ -2967,21 +2967,29 @@ function dialogsHtml(){
         <input type="hidden" id="teachingEditId" />
         <div class="admin-editor-body">
         <div class="admin-steps" id="teachingEditTabs" role="tablist">
-          <button type="button" class="admin-step active" data-edit-tab="content"><span class="admin-step-num">1</span> Class Information</button>
-          <button type="button" class="admin-step" data-edit-tab="datetime"><span class="admin-step-num">2</span> Date &amp; Time</button>
-          <button type="button" class="admin-step" data-edit-tab="pricing"><span class="admin-step-num">3</span> Price</button>
-          <button type="button" class="admin-step" data-edit-tab="appearance"><span class="admin-step-num">4</span> Images</button>
-          <button type="button" class="admin-step" data-edit-tab="registration"><span class="admin-step-num">5</span> Registration</button>
-          <button type="button" class="admin-step" data-edit-tab="zoomlocation"><span class="admin-step-num">6</span> Zoom &amp; Location</button>
-          <button type="button" class="admin-step" data-edit-tab="preview"><span class="admin-step-num">7</span> Preview</button>
-          <button type="button" class="admin-step" data-edit-tab="classroom"><span class="admin-step-num">8</span> Classroom Content</button>
-          <button type="button" class="admin-step" data-edit-tab="questions"><span class="admin-step-num">9</span> Questions<span class="owner-nav-count" id="teachingEditQuestionsCount" hidden>0</span></button>
-          <button type="button" class="admin-step" data-edit-tab="announcements"><span class="admin-step-num">10</span> Announcements</button>
-          <button type="button" class="admin-step" data-edit-tab="waitlist"><span class="admin-step-num">11</span> Waitlist<span class="owner-nav-count" id="teachingEditWaitlistCount" hidden>0</span></button>
+          <button type="button" class="admin-step active" data-edit-tab="overview"><span class="admin-step-num">1</span> Overview</button>
+          <button type="button" class="admin-step" data-edit-tab="schedule"><span class="admin-step-num">2</span> Schedule</button>
+          <button type="button" class="admin-step" data-edit-tab="registration"><span class="admin-step-num">3</span> Registration</button>
+          <button type="button" class="admin-step" data-edit-tab="members"><span class="admin-step-num">4</span> Members<span class="owner-nav-count" id="teachingEditPendingCount" hidden>0</span><span class="owner-nav-count" id="teachingEditWaitlistCount" hidden>0</span></button>
+          <button type="button" class="admin-step" data-edit-tab="classroom"><span class="admin-step-num">5</span> Classroom<span class="owner-nav-count" id="teachingEditQuestionsCount" hidden>0</span></button>
+          <button type="button" class="admin-step" data-edit-tab="settings"><span class="admin-step-num">6</span> Settings</button>
         </div>
         <div class="admin-editor-panels">
 
-        <div class="admin-edit-panel" data-edit-panel="content">
+        <div class="admin-edit-panel" data-edit-panel="type" data-edit-group="overview">
+          <div class="admin-subsection-label" style="border-top:0;padding-top:0">Teaching Type</div>
+          <div class="admin-tabs" id="teachingEditKindRow" role="radiogroup" aria-label="Teaching type">
+            <button type="button" class="admin-tab active" data-teaching-kind="class" role="radio" aria-checked="true">Individual Class</button>
+            <button type="button" class="admin-tab" data-teaching-kind="series" role="radio" aria-checked="false">Teaching Series</button>
+            <button type="button" class="admin-tab" data-teaching-kind="group" role="radio" aria-checked="false">Study Group</button>
+          </div>
+          <p class="admin-hint" id="teachingEditKindHint" style="margin:10px 0 16px">One scheduled teaching with its own registration.</p>
+          <div class="booking-grid">
+            <div class="booking-field"><label for="teachingEditMinistry">Ministry or Community <span class="admin-hint">(optional — e.g. Women’s Ministry)</span></label><input id="teachingEditMinistry" type="text" /></div>
+          </div>
+        </div>
+
+        <div class="admin-edit-panel" data-edit-panel="content" data-edit-group="overview">
           <div class="booking-grid">
             <div class="booking-field full"><label for="teachingEditTitleInput">Class Title</label><input id="teachingEditTitleInput" type="text" required /></div>
             <div class="booking-field full"><label for="teachingEditSubtitle">Subtitle</label><input id="teachingEditSubtitle" type="text" /></div>
@@ -2993,7 +3001,7 @@ function dialogsHtml(){
           </div>
         </div>
 
-        <div class="admin-edit-panel" data-edit-panel="datetime" hidden>
+        <div class="admin-edit-panel" data-edit-panel="datetime" data-edit-group="schedule" hidden>
           <div class="booking-grid">
             <div class="booking-field"><label for="teachingEditDate">Date</label><input id="teachingEditDate" type="date" required /></div>
             <div class="booking-field"><label for="teachingEditStartTime">Start Time</label><input id="teachingEditStartTime" type="time" required /></div>
@@ -3003,7 +3011,32 @@ function dialogsHtml(){
           <p class="admin-hint" style="margin-top:12px">Times are scheduled in Eastern Time. The public website automatically shows EST or EDT depending on the date, so you never have to think about daylight saving.</p>
         </div>
 
-        <div class="admin-edit-panel" data-edit-panel="pricing" hidden>
+        <div class="admin-edit-panel" data-edit-panel="sessions" data-edit-group="schedule" hidden>
+          <div class="admin-subsection-label" style="border-top:0;padding-top:0" id="teachingEditSessionsLabel">Series Sessions</div>
+          <p class="admin-hint" style="margin-bottom:12px">Each session has its own date and time. Cancelled sessions stay visible to members with a note. The private link is only shown to registered members.</p>
+          <div id="teachingEditSessionsList"></div>
+          <button class="admin-btn-ghost" type="button" id="teachingEditAddSessionBtn" style="margin-top:10px">Add Session</button>
+        </div>
+
+        <div class="admin-edit-panel" data-edit-panel="recurrence" data-edit-group="schedule" hidden>
+          <div class="admin-subsection-label" style="border-top:0;padding-top:0">Recurring Schedule</div>
+          <div class="booking-grid">
+            <div class="booking-field"><label for="teachingEditFrequency">Repeats</label>
+              <select id="teachingEditFrequency"><option value="weekly">Weekly</option><option value="biweekly">Every other week</option><option value="monthly">Monthly</option><option value="custom">Custom dates</option></select>
+            </div>
+            <div class="booking-field" id="teachingEditMonthlyModeField" hidden><label for="teachingEditMonthlyMode">Monthly on</label>
+              <select id="teachingEditMonthlyMode"><option value="weekday">The same weekday (e.g. 3rd Tuesday)</option><option value="date">The same date (e.g. the 15th)</option></select>
+            </div>
+            <div class="booking-field"><label for="teachingEditRecStart">First Meeting</label><input id="teachingEditRecStart" type="date" /></div>
+            <div class="booking-field"><label for="teachingEditRecStartTime">Start Time</label><input id="teachingEditRecStartTime" type="time" /></div>
+            <div class="booking-field"><label for="teachingEditRecEndTime">End Time</label><input id="teachingEditRecEndTime" type="time" /></div>
+            <div class="booking-field"><label for="teachingEditRecUntil">Ends On <span class="admin-hint">(optional)</span></label><input id="teachingEditRecUntil" type="date" /></div>
+          </div>
+          <p class="admin-hint" style="margin:6px 0 14px">Times are Eastern. Use the list below to cancel, skip or reschedule a single meeting without changing the rest.</p>
+          <div id="teachingEditOccurrences"></div>
+        </div>
+
+        <div class="admin-edit-panel" data-edit-panel="pricing" data-edit-group="registration" hidden>
           <div class="admin-tabs" id="teachingEditFreePaidRow" style="margin-bottom:16px">
             <button type="button" class="admin-tab active" data-free-paid="free">Free</button>
             <button type="button" class="admin-tab" data-free-paid="paid">Paid</button>
@@ -3013,7 +3046,7 @@ function dialogsHtml(){
           </div>
         </div>
 
-        <div class="admin-edit-panel" data-edit-panel="appearance" hidden>
+        <div class="admin-edit-panel" data-edit-panel="appearance" data-edit-group="overview" hidden>
           <div class="admin-image-card">
             <div class="admin-image-card-head">
               <span class="admin-image-card-title">Featured Teaching Image</span>
@@ -3025,7 +3058,7 @@ function dialogsHtml(){
                 <label class="admin-image-upload-btn"><span class="admin-image-upload-btn-text">Upload Image</span><input type="file" accept="image/*" id="teachingEditArtHeroFile" hidden /></label>
                 <button type="button" class="admin-image-remove-btn" id="teachingEditArtHeroRemove">Remove Image</button>
               </div>
-              <details class="admin-image-advanced"><summary>Advanced: paste an image URL instead</summary><input id="teachingEditArtHero" type="url" placeholder="https://…" /></details>
+              <details class="admin-image-advanced"><summary>Advanced: paste an image URL instead</summary><input id="teachingEditArtHero" type="text" inputmode="url" placeholder="https://…" /></details>
             </div>
             <div class="admin-subsection-label">Adjust This Image</div>
             <input type="hidden" id="teachingEditFocalX" value="50" />
@@ -3083,7 +3116,7 @@ function dialogsHtml(){
                 <label class="admin-image-upload-btn"><span class="admin-image-upload-btn-text">Upload Image</span><input type="file" accept="image/*" id="teachingEditArtCardFile" hidden /></label>
                 <button type="button" class="admin-image-remove-btn" id="teachingEditArtCardRemove">Remove Image</button>
               </div>
-              <details class="admin-image-advanced"><summary>Advanced: paste an image URL instead</summary><input id="teachingEditArtCard" type="url" placeholder="https://… (blank = use Featured Teaching Image)" /></details>
+              <details class="admin-image-advanced"><summary>Advanced: paste an image URL instead</summary><input id="teachingEditArtCard" type="text" inputmode="url" placeholder="https://… (blank = use Featured Teaching Image)" /></details>
             </div>
           </div>
 
@@ -3098,12 +3131,27 @@ function dialogsHtml(){
                 <label class="admin-image-upload-btn"><span class="admin-image-upload-btn-text">Upload Image</span><input type="file" accept="image/*" id="teachingEditArtHeroMobileFile" hidden /></label>
                 <button type="button" class="admin-image-remove-btn" id="teachingEditArtHeroMobileRemove">Remove Image</button>
               </div>
-              <details class="admin-image-advanced"><summary>Advanced: paste an image URL instead</summary><input id="teachingEditArtHeroMobile" type="url" placeholder="https://… (blank = use Featured Teaching Image)" /></details>
+              <details class="admin-image-advanced"><summary>Advanced: paste an image URL instead</summary><input id="teachingEditArtHeroMobile" type="text" inputmode="url" placeholder="https://… (blank = use Featured Teaching Image)" /></details>
             </div>
           </div>
         </div>
 
-        <div class="admin-edit-panel" data-edit-panel="registration" hidden>
+        <div class="admin-edit-panel" data-edit-panel="policy" data-edit-group="registration" hidden>
+          <div class="admin-subsection-label">Registration Rules</div>
+          <div class="booking-grid">
+            <div class="booking-field"><label for="teachingEditCapacity">Capacity</label><input id="teachingEditCapacity" type="number" min="1" /></div>
+            <label class="admin-checkbox-field"><input id="teachingEditUnlimited" type="checkbox" /> Unlimited capacity</label>
+            <label class="admin-checkbox-field"><input id="teachingEditWaitlistEnabled" type="checkbox" checked /> Offer a waitlist when full</label>
+            <div class="booking-field"><label for="teachingEditDeadline">Registration Deadline <span class="admin-hint">(optional, Eastern)</span></label><input id="teachingEditDeadline" type="datetime-local" /></div>
+            <label class="admin-checkbox-field" id="teachingEditLateJoinRow" hidden><input id="teachingEditLateJoin" type="checkbox" /> Allow registration after the series has started</label>
+            <div class="booking-field" id="teachingEditApprovalRow" hidden><label for="teachingEditApproval">Membership</label>
+              <select id="teachingEditApproval"><option value="automatic">Automatic — anyone can join</option><option value="approval">By approval — I review each request</option></select>
+            </div>
+          </div>
+          <p class="admin-hint" id="teachingEditPolicyHint" style="margin-top:8px"></p>
+        </div>
+
+        <div class="admin-edit-panel" data-edit-panel="registration" data-edit-group="registration" hidden>
           <div class="admin-stat-row">
             <div class="admin-stat-tile"><span>Status</span><strong id="teachingEditRegStatus">—</strong></div>
             <div class="admin-stat-tile"><span>Registered</span><strong id="teachingEditRegCount">—</strong></div>
@@ -3114,7 +3162,7 @@ function dialogsHtml(){
           <p class="admin-hint" style="margin-top:14px">Registration opens to visitors once this teaching's status is "Registration Open" — set that at the bottom of this window.</p>
         </div>
 
-        <div class="admin-edit-panel" data-edit-panel="classroom" hidden>
+        <div class="admin-edit-panel" data-edit-panel="classroom" data-edit-group="classroom" hidden>
           <div class="admin-subsection-label" style="border-top:0;padding-top:0">Preparation Checklist</div>
           <p class="admin-hint" style="margin-bottom:10px">One item per line — shown to enrolled members in their Classroom → Preparation tab.</p>
           <div class="booking-field full">
@@ -3133,8 +3181,10 @@ function dialogsHtml(){
                 <option value="study-guide">Study Guide</option>
                 <option value="scripture">Scripture Focus</option>
                 <option value="resource">Resource / Downloadable File (link)</option>
+                <option value="recording">Session Recording (link)</option>
               </select>
             </div>
+            <div class="booking-field"><label for="classroomAddSession">Session</label><select id="classroomAddSession"><option value="">Whole teaching (all sessions)</option></select></div>
             <div class="booking-field"><label for="classroomAddTitle">Title</label><input id="classroomAddTitle" type="text" placeholder="e.g. Lesson Summary — Week 1" /></div>
             <div class="booking-field full" id="classroomAddBodyField"><label for="classroomAddBody">Content</label><textarea id="classroomAddBody" rows="4" placeholder="Note text, study guide content, or scripture quote…"></textarea></div>
             <div class="booking-field" id="classroomAddRefField" hidden><label for="classroomAddRef">Scripture Reference</label><input id="classroomAddRef" type="text" placeholder="e.g. 1 Thessalonians 5:21" /></div>
@@ -3156,12 +3206,12 @@ function dialogsHtml(){
           <div id="teachingEditClassroomList"></div>
         </div>
 
-        <div class="admin-edit-panel" data-edit-panel="questions" hidden>
+        <div class="admin-edit-panel" data-edit-panel="questions" data-edit-group="classroom" hidden>
           <p class="admin-hint" style="margin-bottom:16px">Private questions from members enrolled in this class. Answering here also shows the answer inside their Classroom.</p>
           <div id="teachingEditQuestionsList"></div>
         </div>
 
-        <div class="admin-edit-panel" data-edit-panel="announcements" hidden>
+        <div class="admin-edit-panel" data-edit-panel="announcements" data-edit-group="classroom" hidden>
           <p class="admin-hint" style="margin-bottom:16px">Shown inside this class's Classroom → Announcements. A pinned announcement also appears at the top of the Overview tab.</p>
           <div class="booking-grid">
             <div class="booking-field full"><label for="classAnnTitle">Title</label><input id="classAnnTitle" type="text" placeholder="e.g. Zoom room opens 15 minutes early" /></div>
@@ -3170,6 +3220,7 @@ function dialogsHtml(){
               <select id="classAnnStatus"><option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="published" selected>Published</option></select>
             </div>
             <div class="booking-field" id="classAnnScheduleField" hidden><label for="classAnnPublishAt">Publish At</label><input id="classAnnPublishAt" type="datetime-local" /></div>
+            <div class="booking-field"><label for="classAnnSession">Session</label><select id="classAnnSession"><option value="">Whole teaching (all sessions)</option></select></div>
             <label class="admin-checkbox-field"><input id="classAnnPinned" type="checkbox" /> Pin to top of Overview</label>
           </div>
           <button class="admin-btn-solid" type="button" id="classAnnPublishBtn" style="margin-top:8px">Save Announcement</button>
@@ -3179,13 +3230,18 @@ function dialogsHtml(){
           <div id="teachingEditAnnouncementsList"></div>
         </div>
 
-        <div class="admin-edit-panel" data-edit-panel="waitlist" hidden>
+        <div class="admin-edit-panel" data-edit-panel="members" data-edit-group="members" hidden>
+          <p class="admin-hint" style="margin-bottom:14px">Approve or decline requests, confirm pending registrations, and remove members. Changes update access to meeting links and classroom materials immediately.</p>
+          <div id="teachingEditMembersList"></div>
+        </div>
+
+        <div class="admin-edit-panel" data-edit-panel="waitlist" data-edit-group="members" hidden>
           <p class="admin-hint" style="margin-bottom:16px">Fills automatically once this class reaches capacity — the public "Register Now" button becomes "Join Waitlist." Position is always live, based on join order among people still waiting.</p>
           <div class="admin-stat-row" id="teachingEditWaitlistStats"></div>
           <div id="teachingEditWaitlistList" style="margin-top:16px"></div>
         </div>
 
-        <div class="admin-edit-panel" data-edit-panel="zoomlocation" hidden>
+        <div class="admin-edit-panel" data-edit-panel="zoomlocation" data-edit-group="schedule" hidden>
           <div class="booking-grid">
             <div class="booking-field"><label for="teachingEditFormat">Format</label>
               <select id="teachingEditFormat">
@@ -3194,8 +3250,6 @@ function dialogsHtml(){
               </select>
             </div>
             <div class="booking-field"><label for="teachingEditLocation">Location <span class="admin-hint">(if in person/hybrid)</span></label><input id="teachingEditLocation" type="text" /></div>
-            <div class="booking-field"><label for="teachingEditCapacity">Capacity</label><input id="teachingEditCapacity" type="number" min="1" /></div>
-            <label class="admin-checkbox-field"><input id="teachingEditUnlimited" type="checkbox" /> Unlimited capacity</label>
           </div>
           <div class="admin-subsection-label">Zoom Details <span class="admin-hint">— private, never shown publicly before someone registers</span></div>
           <div class="booking-grid">
@@ -3205,7 +3259,20 @@ function dialogsHtml(){
           </div>
         </div>
 
-        <div class="admin-edit-panel" data-edit-panel="preview" hidden>
+        <div class="admin-edit-panel" data-edit-panel="settings" data-edit-group="settings" hidden>
+          <div class="admin-subsection-label" style="border-top:0;padding-top:0">Publishing &amp; Registration</div>
+          <p class="admin-hint" style="margin-bottom:12px">Sets the status at the bottom of this window. Save to apply.</p>
+          <div class="admin-adjust-btn-row" id="teachingEditQuickStatus">
+            <button type="button" class="admin-btn-ghost" data-quick-status="registration-open">Open Registration</button>
+            <button type="button" class="admin-btn-ghost" data-quick-status="published">Close Registration (keep visible)</button>
+            <button type="button" class="admin-btn-ghost" data-quick-status="draft">Unpublish (draft)</button>
+            <button type="button" class="admin-btn-ghost" data-quick-status="completed">Mark Completed</button>
+          </div>
+          <label class="admin-checkbox-field" style="margin-top:16px"><input id="teachingEditArchived" type="checkbox" /> Archive — hide from the public Teachings page (records are kept)</label>
+          <p class="admin-hint" style="margin-top:12px">To copy this teaching (for example, the next term of a series), use “Duplicate As New” below.</p>
+        </div>
+
+        <div class="admin-edit-panel" data-edit-panel="preview" data-edit-group="settings" hidden>
           <p class="admin-hint" style="margin-bottom:14px">This is what the Featured Teaching section looks like with your current changes — before you publish.</p>
           <div id="teachingEditFullPreview"></div>
         </div>
@@ -3271,6 +3338,8 @@ function dialogsHtml(){
           <button class="admin-btn-ghost" type="button" data-classreg-status="pending_payment">Mark Pending</button>
           <button class="admin-btn-ghost" type="button" data-classreg-status="cancelled">Cancel Registration</button>
           <button class="admin-btn-ghost" type="button" data-classreg-status="refunded">Record Refund Status</button>
+          <button class="admin-btn-ghost" type="button" data-classreg-status="declined">Decline Request</button>
+          <button class="admin-btn-ghost" type="button" data-classreg-status="removed">Remove Member</button>
         </div>
       </div>
       <div class="detail-section">
@@ -4230,6 +4299,15 @@ async function loadMediaLibrary(){
 }
 
 function teachingIsPast(t){
+  // Series and study groups are "past" only once nothing is left to come
+  // (a group with an open-ended schedule never is); a single class uses
+  // its own date, as before.
+  const kind = TeachingCore.teachingKind(t);
+  if(kind !== 'class'){
+    const sessions = TeachingCore.teachingSessions(t, { horizonEnd: TeachingCore.addDays(new Date().toISOString().slice(0, 10), 400) }).filter(x => x.status !== 'cancelled');
+    if(!sessions.length) return kind === 'series' && !!t.date && new Date(t.date + 'T23:59') < new Date();
+    return sessions[sessions.length - 1].endsAt < Date.now();
+  }
   if(!t.date) return false;
   const end = t.date + 'T' + (t.endTime || t.startTime || '23:59');
   return new Date(end) < new Date();
@@ -13607,13 +13685,13 @@ async function saveTeaching(publicFields, zoomFields, existingId, makeFeatured){
   const id = existingId || ('teaching-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
   if(DEMO_MODE){
     TEACHINGS[id] = { ...(TEACHINGS[id] || demoTeachingDefaults()), ...publicFields, id };
-    if(zoomFields.zoomUrl || zoomFields.meetingId || zoomFields.passcode) DEMO_TEACHING_ZOOM[id] = zoomFields;
+    if(zoomFields.zoomUrl || zoomFields.meetingId || zoomFields.passcode || Object.keys(zoomFields.sessionLinks || {}).length) DEMO_TEACHING_ZOOM[id] = zoomFields;
     if(makeFeatured) TEACHING_PAGE_SETTINGS.featuredTeachingId = id;
     if(!savePreviewToStorage()) throw new Error('This browser\'s preview storage is full — try smaller images, or use Reset Preview Data.');
     return id;
   }
   await setDoc(doc(db, 'teachings', id), { ...publicFields, updatedAt: serverTimestamp() }, { merge: true });
-  if(zoomFields.zoomUrl || zoomFields.meetingId || zoomFields.passcode){
+  if(zoomFields.zoomUrl || zoomFields.meetingId || zoomFields.passcode || Object.keys(zoomFields.sessionLinks || {}).length){
     await setDoc(doc(db, 'teachingZoomInfo', id), zoomFields, { merge: true });
   }
   if(makeFeatured){
@@ -13815,10 +13893,38 @@ function collectTeachingEditForm(){
     },
     status: document.getElementById('teachingEditStatus').value
   };
+  // Teaching platform fields (all optional; records without them stay
+  // single classes). Series / group dates also fill date + startTime so
+  // older views and sorting keep working.
+  const kind = teachingEditKind();
+  publicFields.kind = kind;
+  publicFields.ministry = document.getElementById('teachingEditMinistry').value.trim();
+  publicFields.archived = document.getElementById('teachingEditArchived').checked;
+  const deadlineRaw = document.getElementById('teachingEditDeadline').value;
+  const deadlineMs = deadlineRaw ? TeachingCore.zonedEpoch(deadlineRaw.slice(0, 10), deadlineRaw.slice(11, 16), 'America/New_York') : null;
+  publicFields.registration = {
+    waitlist: document.getElementById('teachingEditWaitlistEnabled').checked,
+    deadline: deadlineMs ? new Date(deadlineMs).toISOString() : '',
+    lateJoin: document.getElementById('teachingEditLateJoin').checked,
+    approval: document.getElementById('teachingEditApproval').value
+  };
+  const cleanSessions = teachingEditSessions.filter(x => x.date).map(x => ({ id: x.id, title: (x.title || '').trim(), date: x.date, startTime: x.startTime || '', endTime: x.endTime || '', status: x.status === 'cancelled' ? 'cancelled' : 'scheduled', note: (x.note || '').trim() }))
+    .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+  if(kind === 'series' || (kind === 'group' && document.getElementById('teachingEditFrequency').value === 'custom')){
+    publicFields.sessions = cleanSessions;
+    if(cleanSessions[0]){ publicFields.date = cleanSessions[0].date; publicFields.startTime = cleanSessions[0].startTime; publicFields.endTime = cleanSessions[0].endTime || null; }
+  }
+  if(kind === 'group'){
+    const rec = currentTeachingRecurrence();
+    publicFields.recurrence = rec;
+    publicFields.sessionChanges = teachingEditChanges;
+    if(rec.frequency !== 'custom' && rec.startDate){ publicFields.date = rec.startDate; publicFields.startTime = rec.startTime; publicFields.endTime = rec.endTime || null; }
+  }
   const zoomFields = {
     zoomUrl: document.getElementById('teachingEditZoomUrl').value.trim(),
     meetingId: document.getElementById('teachingEditZoomId').value.trim(),
-    passcode: document.getElementById('teachingEditZoomPasscode').value.trim()
+    passcode: document.getElementById('teachingEditZoomPasscode').value.trim(),
+    sessionLinks: Object.fromEntries(Object.entries(teachingEditLinks).filter(([, v]) => v))
   };
   return { publicFields, zoomFields, makeFeatured: document.getElementById('teachingEditFeatured').checked };
 }
@@ -13879,7 +13985,7 @@ function renderTeachingEditClassroomList(teachingId){
 }
 document.getElementById('classroomAddKind').addEventListener('change', () => {
   const kind = document.getElementById('classroomAddKind').value;
-  document.getElementById('classroomAddUrlField').hidden = kind !== 'resource';
+  document.getElementById('classroomAddUrlField').hidden = kind !== 'resource' && kind !== 'recording';
   document.getElementById('classroomAddBodyField').hidden = kind === 'resource';
   document.getElementById('classroomAddRefField').hidden = kind !== 'scripture';
 });
@@ -13900,12 +14006,14 @@ document.getElementById('classroomAddPublishBtn').addEventListener('click', () =
   const releaseMode = document.getElementById('classroomAddReleaseMode').value;
   const releaseHours = document.getElementById('classroomAddReleaseHours').value;
   const releaseAtRaw = document.getElementById('classroomAddReleaseAt').value;
-  if(!title || (kind === 'resource' && !url) || (kind !== 'resource' && !body)){
+  const needsUrl = kind === 'resource' || kind === 'recording';
+  if(!title || (needsUrl && !url) || (kind !== 'resource' && kind !== 'recording' && !body)){
     document.getElementById('classroomAddStatus').textContent = 'Add a title, and either content or a resource URL.';
     return;
   }
   const item = {
     id: 'cc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind, title, body, url, ref, publishedAt: new Date().toISOString(),
+    sessionId: document.getElementById('classroomAddSession').value || null,
     releaseMode, releaseHours: releaseMode === 'hours-before-class' ? Number(releaseHours) || 24 : null,
     releaseAt: releaseMode === 'fixed-datetime' && releaseAtRaw ? new Date(releaseAtRaw).toISOString() : null
   };
@@ -14056,12 +14164,13 @@ document.getElementById('classAnnPublishBtn').addEventListener('click', () => {
   const publishAtRaw = document.getElementById('classAnnPublishAt').value;
   if(!title || !body){ document.getElementById('classAnnStatusMsg').textContent = 'Add a title and body.'; return; }
   const publishAt = status === 'scheduled' && publishAtRaw ? new Date(publishAtRaw).toISOString() : new Date().toISOString();
+  const sessionId = document.getElementById('classAnnSession').value || null;
   if(classAnnEditingId){
     const existing = CLASS_ANNOUNCEMENTS.find(a => a.id === classAnnEditingId);
-    if(existing) Object.assign(existing, { title, body, status, pinned, publishAt });
+    if(existing) Object.assign(existing, { title, body, status, pinned, publishAt, sessionId });
     classAnnEditingId = null;
   } else {
-    CLASS_ANNOUNCEMENTS.unshift({ id: 'ann-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), teachingId, title, body, status, pinned, publishAt, createdAt: new Date().toISOString() });
+    CLASS_ANNOUNCEMENTS.unshift({ id: 'ann-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), teachingId, sessionId, title, body, status, pinned, publishAt, createdAt: new Date().toISOString() });
   }
   saveClassAnnouncements();
   document.getElementById('classAnnTitle').value = '';
@@ -14213,17 +14322,264 @@ function fillTeachingEditForm(t, zoom){
   renderTeachingEditAnnouncements(t ? t.id : null);
   renderTeachingEditWaitlist(t ? t.id : null);
   classAnnEditingId = null;
-  showTeachingEditTab('content');
+  // Teaching platform fields
+  const kind = TeachingCore.teachingKind(t || {});
+  document.querySelectorAll('#teachingEditKindRow .admin-tab').forEach(b => { const on = b.dataset.teachingKind === kind; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); });
+  g('teachingEditMinistry').value = t ? t.ministry || '' : '';
+  g('teachingEditArchived').checked = !!(t && t.archived);
+  const reg = (t && t.registration) || {};
+  g('teachingEditWaitlistEnabled').checked = reg.waitlist !== false;
+  g('teachingEditLateJoin').checked = reg.lateJoin === true;
+  g('teachingEditApproval').value = reg.approval === 'approval' ? 'approval' : 'automatic';
+  if(reg.deadline){
+    const d = new Date(reg.deadline);
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
+    g('teachingEditDeadline').value = parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute;
+  } else g('teachingEditDeadline').value = '';
+  teachingEditSessions = t && Array.isArray(t.sessions) ? JSON.parse(JSON.stringify(t.sessions)) : [];
+  teachingEditChanges = t && t.sessionChanges ? JSON.parse(JSON.stringify(t.sessionChanges)) : {};
+  teachingEditLinks = zoom && zoom.sessionLinks ? { ...zoom.sessionLinks } : {};
+  const rec = (t && t.recurrence) || {};
+  g('teachingEditFrequency').value = rec.frequency || 'weekly';
+  g('teachingEditMonthlyMode').value = rec.monthlyMode || 'weekday';
+  g('teachingEditRecStart').value = rec.startDate || (t && kind === 'group' ? t.date || '' : '');
+  g('teachingEditRecStartTime').value = rec.startTime || TEACHING_PAGE_SETTINGS.defaultThursdayTime;
+  g('teachingEditRecEndTime').value = rec.endTime || '';
+  g('teachingEditRecUntil').value = rec.until || '';
+  teachingEditGroup = 'overview';
+  applyTeachingKindUi();
+  showTeachingEditTab('overview');
 }
 
+// Teaching Manager tabs (Nov 2026): six groups. Older code and alerts that
+// open a specific panel by name (e.g. 'waitlist') still work — the panel
+// is mapped to its group, which is shown, and the panel scrolled to.
+const TEACHING_EDIT_PANEL_GROUP = { type: 'overview', content: 'overview', appearance: 'overview', datetime: 'schedule', sessions: 'schedule', recurrence: 'schedule', zoomlocation: 'schedule',
+  pricing: 'registration', policy: 'registration', registration: 'registration', members: 'members', waitlist: 'members', classroom: 'classroom', announcements: 'classroom', questions: 'classroom', settings: 'settings', preview: 'settings' };
+let teachingEditGroup = 'overview';
+let teachingEditSessions = [];   // series / custom-group sessions being edited
+let teachingEditChanges = {};    // per-meeting changes for a recurring group
+let teachingEditLinks = {};      // private per-session links (saved to the private record)
+function teachingEditKind(){
+  const active = document.querySelector('#teachingEditKindRow .admin-tab.active');
+  return active ? active.dataset.teachingKind : 'class';
+}
+function teachingEditPanelApplies(panel){
+  const kind = teachingEditKind();
+  const custom = document.getElementById('teachingEditFrequency').value === 'custom';
+  if(panel === 'datetime') return kind === 'class';
+  if(panel === 'sessions') return kind === 'series' || (kind === 'group' && custom);
+  if(panel === 'recurrence') return kind === 'group';
+  return true;
+}
 function showTeachingEditTab(name){
-  document.querySelectorAll('#teachingEditTabs .admin-step').forEach(b => b.classList.toggle('active', b.dataset.editTab === name));
-  document.querySelectorAll('.admin-edit-panel').forEach(p => { p.hidden = p.dataset.editPanel !== name; });
-  if(name === 'preview') renderTeachingEditFullPreview();
+  const group = TEACHING_EDIT_PANEL_GROUP[name] || name;
+  teachingEditGroup = group;
+  document.querySelectorAll('#teachingEditTabs .admin-step').forEach(b => b.classList.toggle('active', b.dataset.editTab === group));
+  document.querySelectorAll('#teachingEditDialog .admin-edit-panel').forEach(p => { p.hidden = p.dataset.editGroup !== group || !teachingEditPanelApplies(p.dataset.editPanel); });
   const teachingId = document.getElementById('teachingEditId').value;
-  if(name === 'questions') renderTeachingEditQuestions(teachingId);
-  if(name === 'announcements') renderTeachingEditAnnouncements(teachingId);
-  if(name === 'waitlist') renderTeachingEditWaitlist(teachingId);
+  if(group === 'settings') renderTeachingEditFullPreview();
+  if(group === 'classroom'){ renderTeachingEditQuestions(teachingId); renderTeachingEditAnnouncements(teachingId); populateTeachingSessionSelects(); }
+  if(group === 'members'){ renderTeachingEditWaitlist(teachingId); renderTeachingEditMembers(teachingId); }
+  if(group === 'schedule'){ renderTeachingEditSessions(); renderTeachingEditOccurrences(); }
+  if(TEACHING_EDIT_PANEL_GROUP[name] && name !== group){
+    const panel = document.querySelector('#teachingEditDialog [data-edit-panel="' + name + '"]');
+    if(panel) requestAnimationFrame(() => panel.scrollIntoView({ block: 'start' }));
+  }
+}
+const TEACHING_KIND_HINTS = {
+  class: 'One scheduled teaching with its own registration.',
+  series: 'Several sessions under one teaching. One registration covers the whole series.',
+  group: 'A recurring study group or ministry community. Free by default; members join automatically or by your approval.'
+};
+function applyTeachingKindUi(){
+  const kind = teachingEditKind();
+  document.getElementById('teachingEditKindHint').textContent = TEACHING_KIND_HINTS[kind];
+  document.getElementById('teachingEditDate').required = kind === 'class';
+  document.getElementById('teachingEditStartTime').required = kind === 'class';
+  document.getElementById('teachingEditLateJoinRow').hidden = kind !== 'series';
+  document.getElementById('teachingEditApprovalRow').hidden = kind !== 'group';
+  document.getElementById('teachingEditMonthlyModeField').hidden = document.getElementById('teachingEditFrequency').value !== 'monthly';
+  document.getElementById('teachingEditSessionsLabel').textContent = kind === 'group' ? 'Meeting Dates' : 'Series Sessions';
+  document.getElementById('teachingEditPolicyHint').textContent = kind === 'group'
+    ? 'Study groups are free unless you choose Paid on the Price step.'
+    : kind === 'series' ? 'One registration covers every session in the series.' : '';
+  showTeachingEditTab(teachingEditGroup);
+}
+document.getElementById('teachingEditKindRow').addEventListener('click', event => {
+  const btn = event.target.closest('[data-teaching-kind]');
+  if(!btn) return;
+  document.querySelectorAll('#teachingEditKindRow .admin-tab').forEach(b => { const on = b === btn; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); });
+  if(btn.dataset.teachingKind === 'group' && !document.getElementById('teachingEditId').value){
+    // New study groups start free.
+    document.querySelectorAll('#teachingEditFreePaidRow .admin-tab').forEach(b => b.classList.toggle('active', b.dataset.freePaid === 'free'));
+    document.getElementById('teachingEditPriceFieldWrap').hidden = true;
+    document.getElementById('teachingEditPrice').value = '';
+  }
+  applyTeachingKindUi();
+});
+['teachingEditFrequency', 'teachingEditMonthlyMode', 'teachingEditRecStart', 'teachingEditRecStartTime', 'teachingEditRecEndTime', 'teachingEditRecUntil'].forEach(id =>
+  document.getElementById(id).addEventListener('change', () => { applyTeachingKindUi(); renderTeachingEditOccurrences(); }));
+
+// ---- Series sessions / custom group dates ----
+function renderTeachingEditSessions(){
+  const wrap = document.getElementById('teachingEditSessionsList');
+  if(!wrap) return;
+  wrap.innerHTML = teachingEditSessions.length ? teachingEditSessions.map((x, i) =>
+    '<div class="tm-session-row" data-session-index="' + i + '">' +
+      '<div class="booking-grid">' +
+        '<div class="booking-field full"><label>Session ' + (i + 1) + ' Title</label><input data-sfield="title" type="text" value="' + escapeHtml(x.title || '') + '" placeholder="e.g. Session ' + (i + 1) + ' · Grace" /></div>' +
+        '<div class="booking-field"><label>Date</label><input data-sfield="date" type="date" value="' + escapeHtml(x.date || '') + '" /></div>' +
+        '<div class="booking-field"><label>Start</label><input data-sfield="startTime" type="time" value="' + escapeHtml(x.startTime || '') + '" /></div>' +
+        '<div class="booking-field"><label>End</label><input data-sfield="endTime" type="time" value="' + escapeHtml(x.endTime || '') + '" /></div>' +
+        '<div class="booking-field"><label>Status</label><select data-sfield="status"><option value="scheduled"' + (x.status !== 'cancelled' ? ' selected' : '') + '>Scheduled</option><option value="cancelled"' + (x.status === 'cancelled' ? ' selected' : '') + '>Cancelled</option></select></div>' +
+        '<div class="booking-field full"><label>Public Note <span class="admin-hint">(optional)</span></label><input data-sfield="note" type="text" value="' + escapeHtml(x.note || '') + '" /></div>' +
+        '<div class="booking-field full"><label>Private Meeting Link <span class="admin-hint">— registered members only</span></label><input data-slink type="url" value="' + escapeHtml(teachingEditLinks[x.id] || '') + '" placeholder="https://… (blank = use the main Zoom link)" /></div>' +
+      '</div><button type="button" class="admin-btn-ghost" data-remove-session>Remove Session</button></div>'
+  ).join('') : '<p class="admin-hint">No sessions yet — add the first one.</p>';
+}
+document.getElementById('teachingEditSessionsList').addEventListener('input', event => {
+  const row = event.target.closest('[data-session-index]');
+  if(!row) return;
+  const x = teachingEditSessions[Number(row.dataset.sessionIndex)];
+  if(!x) return;
+  if(event.target.dataset.sfield) x[event.target.dataset.sfield] = event.target.value;
+  if(event.target.hasAttribute('data-slink')) teachingEditLinks[x.id] = event.target.value.trim();
+});
+document.getElementById('teachingEditSessionsList').addEventListener('click', event => {
+  const btn = event.target.closest('[data-remove-session]');
+  if(!btn) return;
+  teachingEditSessions.splice(Number(btn.closest('[data-session-index]').dataset.sessionIndex), 1);
+  renderTeachingEditSessions();
+});
+document.getElementById('teachingEditAddSessionBtn').addEventListener('click', () => {
+  const last = teachingEditSessions[teachingEditSessions.length - 1];
+  teachingEditSessions.push({ id: 's' + Date.now().toString(36), title: '', date: last && last.date ? TeachingCore.addDays(last.date, 7) : '',
+    startTime: last ? last.startTime : TEACHING_PAGE_SETTINGS.defaultThursdayTime, endTime: last ? last.endTime : '', status: 'scheduled', note: '' });
+  renderTeachingEditSessions();
+});
+
+// ---- Recurring group meetings: cancel / skip / reschedule one meeting ----
+function currentTeachingRecurrence(){
+  const g = id => document.getElementById(id).value;
+  return { frequency: g('teachingEditFrequency'), monthlyMode: g('teachingEditMonthlyMode'), startDate: g('teachingEditRecStart'),
+    startTime: g('teachingEditRecStartTime'), endTime: g('teachingEditRecEndTime'), until: g('teachingEditRecUntil') || null };
+}
+function renderTeachingEditOccurrences(){
+  const wrap = document.getElementById('teachingEditOccurrences');
+  if(!wrap) return;
+  const rec = currentTeachingRecurrence();
+  if(rec.frequency === 'custom'){ wrap.innerHTML = '<p class="admin-hint">Custom dates are listed under Meeting Dates below.</p>'; return; }
+  if(!rec.startDate){ wrap.innerHTML = '<p class="admin-hint">Choose the first meeting date to see the schedule.</p>'; return; }
+  const today = new Date().toISOString().slice(0, 10);
+  const dates = TeachingCore.recurrenceDates(rec, TeachingCore.addDays(today, 400)).filter(d => d >= TeachingCore.addDays(today, -60)).slice(0, 12);
+  wrap.innerHTML = '<div class="admin-microlabel" style="margin-bottom:8px">Upcoming Meetings</div>' + dates.map(d => {
+    const id = 'r-' + d, c = teachingEditChanges[id] || {};
+    const st = c.status || 'scheduled';
+    return '<div class="tm-occ-row" data-occ="' + id + '"><strong>' + escapeHtml(formatTeachingDate(d)) + '</strong>' +
+      '<span class="admin-status-pill ' + st + '">' + (st === 'scheduled' ? 'Scheduled' : st === 'cancelled' ? 'Cancelled' : st === 'skipped' ? 'Skipped' : 'Rescheduled' + (c.date ? ' → ' + escapeHtml(formatTeachingDateShort(c.date)) + (c.startTime ? ' ' + escapeHtml(formatTeachingTime(c.startTime)) : '') : '')) + '</span>' +
+      '<span class="tm-occ-actions">' + (st === 'scheduled'
+        ? '<button type="button" class="admin-btn-ghost" data-occ-action="cancelled">Cancel</button><button type="button" class="admin-btn-ghost" data-occ-action="skipped">Skip</button><button type="button" class="admin-btn-ghost" data-occ-action="reschedule">Reschedule</button>'
+        : '<button type="button" class="admin-btn-ghost" data-occ-action="restore">Restore</button>') + '</span>' +
+      '<div class="tm-occ-edit" ' + (st === 'rescheduled' ? '' : 'hidden') + '><input type="date" data-occ-field="date" value="' + escapeHtml(c.date || d) + '" aria-label="New date" /><input type="time" data-occ-field="startTime" value="' + escapeHtml(c.startTime || rec.startTime || '') + '" aria-label="New start time" /></div>' +
+      '<input type="text" data-occ-field="note" value="' + escapeHtml(c.note || '') + '" placeholder="Note to members (optional)" aria-label="Note" />' +
+      '<input type="url" data-occ-link value="' + escapeHtml(teachingEditLinks[id] || '') + '" placeholder="Private link for this meeting (optional)" aria-label="Private meeting link" />' +
+    '</div>';
+  }).join('');
+}
+document.getElementById('teachingEditOccurrences').addEventListener('click', event => {
+  const btn = event.target.closest('[data-occ-action]');
+  if(!btn) return;
+  const id = btn.closest('[data-occ]').dataset.occ;
+  const action = btn.dataset.occAction;
+  if(action === 'restore') delete teachingEditChanges[id];
+  else if(action === 'reschedule') teachingEditChanges[id] = { ...(teachingEditChanges[id] || {}), status: 'rescheduled', date: id.slice(2) };
+  else teachingEditChanges[id] = { ...(teachingEditChanges[id] || {}), status: action };
+  renderTeachingEditOccurrences();
+});
+document.getElementById('teachingEditOccurrences').addEventListener('change', event => {
+  const row = event.target.closest('[data-occ]');
+  if(!row) return;
+  const id = row.dataset.occ;
+  if(event.target.hasAttribute('data-occ-link')){ teachingEditLinks[id] = event.target.value.trim(); return; }
+  const field = event.target.dataset.occField;
+  if(!field) return;
+  const c = teachingEditChanges[id] || { status: 'scheduled' };
+  c[field] = event.target.value;
+  if(c.status === 'scheduled' && field === 'note' && !c.note) delete teachingEditChanges[id];
+  else teachingEditChanges[id] = c;
+  if(field !== 'note') renderTeachingEditOccurrences();
+});
+
+// ---- Members: approve / decline / confirm / remove ----
+async function renderTeachingEditMembers(teachingId){
+  const wrap = document.getElementById('teachingEditMembersList');
+  if(!wrap) return;
+  if(!teachingId){ wrap.innerHTML = '<p class="admin-hint">Save this teaching first.</p>'; return; }
+  wrap.innerHTML = '<p class="admin-hint">Loading…</p>';
+  const rows = await fetchTeachingRegistrations(teachingId);
+  const t = TEACHINGS[teachingId] || {};
+  const isGroup = TeachingCore.teachingKind(t) === 'group';
+  const buckets = [
+    ['Awaiting Approval', rows.filter(r => r.status === 'pending_approval'), r => [['confirmed', 'Approve'], ['declined', 'Decline']]],
+    [isGroup ? 'Members' : 'Registered', rows.filter(r => r.status === 'confirmed' || r.status === 'complimentary'), r => [[isGroup ? 'removed' : 'cancelled', isGroup ? 'Remove' : 'Cancel']]],
+    ['Awaiting Payment / Confirmation', rows.filter(r => r.status === 'pending_payment'), r => [['confirmed', 'Confirm'], ['cancelled', 'Cancel']]],
+    ['Past', rows.filter(r => TEACHING_INACTIVE_REG.includes(r.status)), r => []]
+  ];
+  const pending = buckets[0][1].length;
+  const pendingBadge = document.getElementById('teachingEditPendingCount');
+  if(pendingBadge){ pendingBadge.hidden = !pending; pendingBadge.textContent = pending; }
+  wrap.innerHTML = buckets.map(([label, list, actions]) => !list.length ? '' :
+    '<div class="admin-microlabel" style="margin:16px 0 8px">' + escapeHtml(label) + ' · ' + list.length + '</div>' +
+    list.map(r => '<div class="portal-row tm-member-row" data-member-reg="' + escapeHtml(r.id) + '"><div><strong>' + escapeHtml(((r.firstName || '') + ' ' + (r.lastName || '')).trim() || r.email || 'Member') + '</strong>' +
+      '<small>' + escapeHtml(r.email || '') + ' · ' + escapeHtml(CLASS_REG_STATUS_LABELS[r.status] || r.status) + (r.confirmationId ? ' · ' + escapeHtml(r.confirmationId) : '') + '</small></div>' +
+      '<span class="tm-member-actions">' + actions(r).map(([st, l]) => '<button type="button" class="admin-btn-ghost" data-member-status="' + st + '">' + l + '</button>').join('') +
+      '<button type="button" class="admin-btn-ghost" data-member-details>Details</button></span></div>').join('')
+  ).join('') || '<p class="admin-hint">No registrations or members yet.</p>';
+  wrap.dataset.teachingId = teachingId;
+  wrap._rows = rows;
+}
+document.getElementById('teachingEditMembersList').addEventListener('click', async event => {
+  const row = event.target.closest('[data-member-reg]');
+  if(!row) return;
+  const wrap = document.getElementById('teachingEditMembersList');
+  const item = (wrap._rows || []).find(r => r.id === row.dataset.memberReg);
+  if(!item) return;
+  if(event.target.closest('[data-member-details]')){ if(typeof openClassRegDetail === 'function') openClassRegDetail(item.id); return; }
+  const btn = event.target.closest('[data-member-status]');
+  if(!btn) return;
+  const next = btn.dataset.memberStatus;
+  if((next === 'removed' || next === 'cancelled' || next === 'declined') && !confirm('Change ' + (((item.firstName || '') + ' ' + (item.lastName || '')).trim() || 'this member') + ' to “' + (CLASS_REG_STATUS_LABELS[next] || next) + '”? Their access to private links and materials ends.')) return;
+  btn.disabled = true;
+  try {
+    await applyClassRegistrationStatus(item, next);
+    await renderTeachingEditMembers(wrap.dataset.teachingId);
+    populateTeachingEditRegistrationTab(TEACHINGS[wrap.dataset.teachingId]);
+    if(typeof renderClassRegistrationsPanel === 'function') renderClassRegistrationsPanel();
+  } catch (err) {
+    console.error('[teachings] member update failed', err);
+    alert('Could not update this member. Please try again.');
+    btn.disabled = false;
+  }
+});
+
+// ---- Settings: quick status ----
+document.getElementById('teachingEditQuickStatus').addEventListener('click', event => {
+  const btn = event.target.closest('[data-quick-status]');
+  if(!btn) return;
+  document.getElementById('teachingEditStatus').value = btn.dataset.quickStatus;
+  updateTeachingEditStatusPill();
+  teachingEditStatusMsg.textContent = 'Status set to “' + (TEACHING_STATUS_LABELS[btn.dataset.quickStatus] || btn.dataset.quickStatus) + '” — save to apply.';
+});
+
+// ---- Classroom: tie a material or announcement to one session ----
+function populateTeachingSessionSelects(){
+  const id = document.getElementById('teachingEditId').value;
+  const t = TEACHINGS[id];
+  const preview = t ? { ...t, kind: teachingEditKind(), sessions: teachingEditSessions, recurrence: currentTeachingRecurrence(), sessionChanges: teachingEditChanges } : null;
+  const list = preview ? teachingSessionsFor(preview).filter(x => x.status !== 'cancelled') : [];
+  const html = '<option value="">Whole teaching (all sessions)</option>' + list.map(x => '<option value="' + escapeHtml(x.id) + '">' + escapeHtml(formatTeachingDateShort(x.date) + ' — ' + (x.title || 'Session')) + '</option>').join('');
+  ['classroomAddSession', 'classAnnSession'].forEach(selId => { const sel = document.getElementById(selId); if(sel){ const v = sel.value; sel.innerHTML = html; sel.value = v; } });
 }
 document.getElementById('teachingEditTabs').addEventListener('click', event => {
   const btn = event.target.closest('.admin-step');
@@ -14276,8 +14632,10 @@ teachingEditDialog.addEventListener('click', event => {
 async function performTeachingSave(mode){
   const existingId = document.getElementById('teachingEditId').value || null;
   const { publicFields, zoomFields, makeFeatured } = collectTeachingEditForm();
-  if(!publicFields.title || !publicFields.date || !publicFields.startTime){
-    teachingEditStatusMsg.textContent = 'Title, date, and start time are required.';
+  if(!publicFields.title){ teachingEditStatusMsg.textContent = 'A title is required.'; return null; }
+  if(!publicFields.date || !publicFields.startTime){
+    teachingEditStatusMsg.textContent = publicFields.kind === 'series' ? 'Add at least one session with a date and start time (Schedule tab).'
+      : publicFields.kind === 'group' ? 'Choose the first meeting date and start time (Schedule tab).' : 'Date and start time are required.';
     return null;
   }
   if(mode === 'draft') publicFields.status = 'draft';
@@ -14409,7 +14767,7 @@ function classRegistrationSource(){
     ? DEMO_TEACHING_REGISTRATIONS
     : OWNER_ALL_REGISTRATIONS_CACHE;
 }
-const CLASS_REG_STATUS_LABELS = { confirmed: 'Confirmed', complimentary: 'Complimentary', pending_payment: 'Pending', cancelled: 'Cancelled', refunded: 'Refunded' };
+const CLASS_REG_STATUS_LABELS = { confirmed: 'Confirmed', complimentary: 'Complimentary', pending_payment: 'Pending', cancelled: 'Cancelled', refunded: 'Refunded' , pending_approval: 'Awaiting Approval', declined: 'Declined', removed: 'Removed'};
 const CLASS_REG_ATTENDANCE_LABELS = { attended: 'Attended', 'no-show': 'No Show', 'not-marked': 'Not Marked' };
 function formatRegisteredAt(iso){
   if(!iso) return '—';

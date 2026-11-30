@@ -5762,3 +5762,16 @@ html:not(#_ua) body .tp-wrap .tp-block-title{font-size:var(--text-h4);margin:0 0
 .tp-session-flag{display:inline-block;margin-left:8px;padding:2px 6px;border:1px solid #3a3a3a;font:400 9.5px/1.3 var(--font-signature);letter-spacing:.1em;text-transform:uppercase;color:var(--tp-muted);vertical-align:middle}
 .tp-owner-flag{margin:0 0 24px;padding:10px 14px;border:1px solid #3a3a3a;font:400 10.5px/1.5 var(--font-signature);letter-spacing:.12em;text-transform:uppercase;color:var(--tp-muted)}
 .tp-about{margin:0;color:#d8d8d8;font-size:16px;line-height:1.7;max-width:70ch;white-space:pre-line}
+/* Teaching Manager additions (Owner Portal, Nov 2026) */
+#teachingEditDialog .tm-session-row{padding:14px;border:1px solid var(--owner-border,#C9D6DF);border-radius:var(--owner-radius-sm,10px);margin-bottom:10px}
+#teachingEditDialog .tm-session-row .admin-btn-ghost{margin-top:8px}
+#teachingEditDialog .tm-occ-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--owner-hairline,#DCE5EC)}
+#teachingEditDialog .tm-occ-row > input,#teachingEditDialog .tm-occ-edit{grid-column:1 / -1}
+#teachingEditDialog .tm-occ-edit{display:flex;gap:8px;flex-wrap:wrap}
+#teachingEditDialog .tm-occ-actions,#teachingEditDialog .tm-member-actions{display:flex;gap:6px;flex-wrap:wrap}
+#teachingEditDialog .tm-member-row{align-items:center;gap:12px}
+#teachingEditDialog .admin-status-pill.scheduled{background:var(--owner-gray-soft,#EDF3F7);color:var(--owner-gray-text,#476788)}
+#teachingEditDialog .admin-status-pill.skipped{background:var(--owner-gray-soft,#EDF3F7);color:var(--owner-gray-text,#476788)}
+#teachingEditDialog .admin-status-pill.rescheduled{background:var(--owner-amber-soft,#FDF3E1);color:var(--owner-amber-text,#8A5300)}
+#teachingEditDialog .admin-status-pill.cancelled{background:var(--owner-red-soft,#FBEAEC);color:var(--owner-red-text,#A8323F)}
+@media(max-width:640px){#teachingEditDialog .tm-occ-row{grid-template-columns:1fr}}
