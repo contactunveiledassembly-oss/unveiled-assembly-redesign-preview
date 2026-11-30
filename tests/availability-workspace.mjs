@@ -66,7 +66,11 @@ let dateWithHours;
 await test('picking a date shows its hours and real time-slot buttons', async () => {
   // Not today: the existing block form's minimum date is computed in UTC
   // (documented quirk), so a later date keeps this test time-zone proof.
-  dateWithHours = await page.locator('#avlCalendar .avl-date.has-hours:not(:disabled):not(.is-today)').first().getAttribute('data-avl-date');
+  // Late in a month there may be no open day left (sample hours are
+  // Tue/Thu), so move to the next month when this one has none.
+  const openDay = '#avlCalendar .avl-date.has-hours:not(:disabled):not(.is-today)';
+  for(let i = 0; i < 2 && await page.locator(openDay).count() === 0; i++) await page.locator('#avlNextMonth').click();
+  dateWithHours = await page.locator(openDay).first().getAttribute('data-avl-date');
   await page.locator(`#avlCalendar [data-avl-date="${dateWithHours}"]`).click();
   await page.waitForFunction(() => document.querySelectorAll('#avlSlots .avl-slot').length > 0 || /avl-slots-empty/.test(document.getElementById('avlSlots').innerHTML) && !/Loading/.test(document.getElementById('avlSlots').textContent));
   assert.match(await page.locator('#avlSelectedStatus').innerText(), /Regular hours/);
@@ -123,6 +127,8 @@ await test('today can be blocked at any hour; passed times are never offered; bo
     const m = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date()).forEach(p => { m[p.type] = p.value; });
     return { date: m.year + '-' + m.month + '-' + m.day, minutes: (Number(m.hour) % 24) * 60 + Number(m.minute) };
   });
+  // Earlier checks may have moved to a later month; go back to today's.
+  for(let i = 0; i < 3 && await page.locator(`#avlCalendar [data-avl-date="${now.date}"]`).count() === 0 && !(await page.locator('#avlPrevMonth').isDisabled()); i++) await page.locator('#avlPrevMonth').click();
   const todayBtn = page.locator(`#avlCalendar [data-avl-date="${now.date}"]`);
   assert.equal(await todayBtn.isDisabled(), false, 'today is selectable');
   await todayBtn.click();
@@ -140,6 +146,7 @@ await test('today can be blocked at any hour; passed times are never offered; bo
   await saveAndWait();
 });
 await test('Discard throws away a staged block', async () => {
+  for(let i = 0; i < 3 && await page.locator(`#avlCalendar [data-avl-date="${dateWithHours}"]`).count() === 0; i++) await page.locator('#avlNextMonth').click();
   await page.locator(`#avlCalendar [data-avl-date="${dateWithHours}"]`).click();
   await page.locator('#avlSelectedActions [data-avl-act="block"]').click();
   await page.locator('#avlDiscardBtn').click();

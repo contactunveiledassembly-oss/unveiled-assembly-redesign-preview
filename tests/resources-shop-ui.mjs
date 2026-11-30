@@ -232,7 +232,7 @@ const text = (page, sel) => page.locator(sel).innerText();
   await test('while paused the product page says so and cannot be added', async () => {
     const t = await text(page, '#shopProductDetail');
     assert.match(t, /Purchases Paused/i); assert.match(t, /updating the collection/);
-    assert.equal(await page.locator('#shopProductDetail [data-add-to-cart]').count(), 0);
+    assert.equal(await page.locator('#shopProductDetail .shop-detail-info [data-add-to-cart]').count(), 0);
   });
   await page.goto(`${baseUrl}/shop/`, { waitUntil: 'load' });
   await page.waitForTimeout(800);
@@ -266,7 +266,10 @@ for(const [label, viewport] of [['desktop', { width: 1440, height: 1000 }], ['mo
   });
   await page.goto(`${baseUrl}/shop/product.html?id=preview-demo-discernment-guide`, { waitUntil: 'load' });
   await page.waitForTimeout(800);
-  await page.locator('#shopProductDetail [data-add-to-cart]').click();
+  await page.locator('#shopProductDetail .shop-detail-info [data-add-to-cart]').click();
+  // Adding shows the small "Added to cart!" box; View Cart opens the cart.
+  await page.locator('#shopAddedPopover:not([hidden])').waitFor();
+  await page.locator('#shopAddedViewCart').click();
   await page.waitForSelector('#shopCartDialog.open');
   await test(label + ': unknown, used-up and paused codes are explained', async () => {
     for(const [code, re] of [['NOPE', /wasn’t found/], ['USEDUP', /usage limit/], ['PAUSED', /paused/]]){

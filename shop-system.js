@@ -22,7 +22,26 @@ const PUBLIC_STATUSES = new Set(['published', 'coming_soon']);
 // they still show in Owner Portal → Store. Remove an id once archived.
 const RETIRED_TEST_PRODUCT_IDS = new Set(['testing-mvquvmo1', 'testing-2-mvrl7vrr']);
 const PRODUCT_TYPES = new Set(['digital', 'physical']);
-const PRODUCT_CATEGORIES = new Set(['digital', 'audio', 'study', 'books', 'apparel']);
+const PRODUCT_CATEGORIES = new Set(['digital', 'audio', 'study', 'books', 'workbooks', 'apparel', 'accessories']);
+// Storefront category row (2026-11-27). Each entry groups stored
+// categories; a group appears only when at least one public product is
+// in it ("where supported by existing inventory"). "All" is always shown.
+export const STOREFRONT_CATEGORIES = Object.freeze([
+  { key: 'all', label: 'All', categories: null },
+  { key: 'digital-studies', label: 'Digital Studies', categories: ['digital', 'study', 'audio'] },
+  { key: 'books', label: 'Books', categories: ['books'] },
+  { key: 'workbooks', label: 'Workbooks', categories: ['workbooks'] },
+  { key: 'apparel', label: 'Apparel', categories: ['apparel'] },
+  { key: 'accessories', label: 'Accessories', categories: ['accessories'] }
+]);
+export function storefrontGroupFor(category){
+  return STOREFRONT_CATEGORIES.find(g => g.categories && g.categories.includes(category)) || null;
+}
+// Storefront format filter: what a customer receives.
+export function storefrontFormat(product){
+  if(!product || product.type !== 'digital') return 'physical';
+  return product.format === 'audio' || product.format === 'audio_pdf' ? 'audio' : 'pdf';
+}
 // What a digital product delivers. Only PDF delivery exists today; audio
 // products can be catalogued and drafted, but stay unbuyable until
 // private audio delivery is built (the server enforces the same rule).
@@ -39,7 +58,7 @@ export function formatIncludesPdf(product){ const f = product && product.format;
 const DEFAULT_SETTINGS = Object.freeze({
   eyebrow: 'THE UNVEILED COLLECTION',
   title: 'THE SHOP',
-  tagline: 'RESOURCES FOR A DEEPER UNDERSTANDING OF SCRIPTURE.',
+  tagline: 'Resources for a deeper understanding of Scripture.',
   description: 'Digital studies, workbooks, and resources designed to encourage your walk with Christ. Every resource is created with purpose, to help you grow, go deeper, and live what you learn.',
   buttonLabel: 'BROWSE THE COLLECTION'
 });
@@ -298,7 +317,7 @@ export function cartSubtotalCents(cart){
 }
 
 function categoryLabel(value){
-  return ({ digital: 'Digital Study Resources', audio: 'Audio Teachings', study: 'Bible Studies', books: 'Physical Study Books', apparel: 'Apparel & Accessories' })[value] || 'Collection';
+  return ({ digital: 'Digital Studies', audio: 'Audio Teachings', study: 'Bible Studies', books: 'Books', workbooks: 'Workbooks', apparel: 'Apparel', accessories: 'Accessories' })[value] || 'Collection';
 }
 function typeLabel(value){ return value === 'digital' ? 'Digital Resource' : 'Physical Product'; }
 // Accepts a product (preferred) or a bare type string (older callers).
@@ -340,6 +359,7 @@ export function initShopSystem(context){
   let publicSort = 'featured';
   let publicSearch = '';
   let publicCollection = new URLSearchParams(window.location.search).get('collection') || '';
+  { const c = new URLSearchParams(window.location.search).get('category'); if(c && STOREFRONT_CATEGORIES.some(g => g.key === c)) publicFilter = c; }
 
   function storageGet(key, fallback){
     try { const parsed = JSON.parse(localStorage.getItem(key)); return parsed ?? fallback; }
@@ -408,7 +428,7 @@ export function initShopSystem(context){
       document.body.insertAdjacentHTML('beforeend', `
         <div class="shop-cart-backdrop" id="shopCartBackdrop" hidden></div>
         <aside class="shop-cart" id="shopCartDialog" aria-labelledby="shopCartTitle" aria-hidden="true">
-          <div class="shop-cart-head"><h2 id="shopCartTitle">Your Bag</h2><button type="button" class="shop-icon-close" id="shopCartClose" aria-label="Close cart">×</button></div>
+          <div class="shop-cart-head"><h2 id="shopCartTitle">Shopping Cart</h2><button type="button" class="shop-icon-close" id="shopCartClose" aria-label="Close cart">×</button></div>
           <div class="shop-cart-items" id="shopCartItems"></div>
           <div class="shop-cart-foot">
             <form class="shop-discount-field" id="shopDiscountForm" novalidate>
@@ -427,11 +447,22 @@ export function initShopSystem(context){
           </div>
         </aside>`);
     }
+    if(!document.getElementById('shopAddedPopover')){
+      document.body.insertAdjacentHTML('beforeend', `
+        <div class="shop-added-backdrop" id="shopAddedBackdrop" hidden></div>
+        <div class="shop-added" id="shopAddedPopover" role="dialog" aria-labelledby="shopAddedTitle" hidden>
+          <div class="shop-added-head"><p id="shopAddedTitle">Added to cart!</p><button type="button" class="shop-added-close" id="shopAddedClose" aria-label="Close">×</button></div>
+          <div class="shop-added-line" id="shopAddedLine"></div>
+          <div class="shop-added-actions"><button type="button" class="shop-added-view" id="shopAddedViewCart">View Cart (<span id="shopAddedCount">0</span>)</button><button type="button" class="shop-added-checkout" id="shopAddedCheckout">Checkout</button></div>
+        </div>`);
+    }
     if(!document.getElementById('shopQuickViewDialog')){
       document.body.insertAdjacentHTML('beforeend', `
         <dialog class="shop-quick-view" id="shopQuickViewDialog" aria-labelledby="shopQuickViewTitle">
           <button type="button" class="shop-icon-close shop-quick-close" id="shopQuickViewClose" aria-label="Close quick view">×</button>
-          <div id="shopQuickViewContent"></div>
+          <button type="button" class="shop-quick-step shop-quick-prev" data-quick-step="-1" aria-label="Previous product" hidden>‹</button>
+          <div class="shop-quick-panel" id="shopQuickViewContent"></div>
+          <button type="button" class="shop-quick-step shop-quick-next" data-quick-step="1" aria-label="Next product" hidden>›</button>
         </dialog>`);
     }
   }
@@ -447,12 +478,31 @@ export function initShopSystem(context){
     if(open) document.getElementById('shopCartClose')?.focus();
   }
 
+  // After adding: a small "Added to cart!" box with View Cart / Checkout.
+  function setAddedOpen(open){
+    const pop = document.getElementById('shopAddedPopover');
+    const back = document.getElementById('shopAddedBackdrop');
+    if(!pop || !back) return;
+    pop.hidden = !open; back.hidden = !open;
+    if(open) document.getElementById('shopAddedViewCart')?.focus();
+  }
+  function showAdded(productId, option){
+    const line = cart.find(l => l.productId === productId && (l.option || '') === (option || '')) || cart.find(l => l.productId === productId);
+    const lineNode = document.getElementById('shopAddedLine');
+    if(!line || !lineNode) return setCartOpen(true);
+    lineNode.innerHTML = `<div class="shop-added-image"${imageStyle(line.image)}></div><div class="shop-added-copy"><p>${esc(line.title)}</p><span>${line.quantity}x${line.option ? ' · ' + esc(line.option) : ''}</span></div><strong>${line.pricing === 'choose' ? 'From ' + money(line.priceCents) : money(line.priceCents * line.quantity)}</strong>`;
+    document.getElementById('shopAddedCount').textContent = String(cart.reduce((sum, l) => sum + l.quantity, 0));
+    const go = document.getElementById('shopAddedCheckout');
+    go.disabled = !checkout || purchasesPaused();
+    setAddedOpen(true);
+  }
+
   function cartLineHtml(line){
     const image = line.image ? `<div class="shop-cart-line-image"${imageStyle(line.image)}></div>` : '<div class="shop-cart-line-image shop-image-empty"></div>';
     const quantity = line.type === 'digital'
-      ? '<span class="shop-digital-qty">Digital · 1 copy</span>'
+      ? '<span class="shop-digital-qty">1 · Digital</span>'
       : `<div class="shop-qty"><button type="button" data-cart-decrement aria-label="Decrease quantity">−</button><span data-cart-quantity>${line.quantity}</span><button type="button" data-cart-increment aria-label="Increase quantity">+</button></div>`;
-    return `<article class="shop-cart-line" data-cart-product-id="${esc(line.productId)}" data-cart-key="${esc(line.key)}">${image}<div class="shop-cart-line-copy"><span>${esc(typeLabel(line.type))}</span><h3>${esc(line.title)}</h3>${line.option ? `<p>${esc(line.option)}</p>` : ''}<div class="shop-cart-line-bottom">${quantity}<strong>${line.pricing === 'choose' ? 'From ' + money(line.priceCents) : money(line.priceCents * line.quantity)}</strong></div>${line.pricing === 'choose' ? '<p class="shop-choose-note">You choose the amount at checkout (minimum ' + esc(money(line.priceCents)) + ').</p>' : ''}<button type="button" class="shop-remove" data-cart-remove>Remove</button></div></article>`;
+    return `<article class="shop-cart-line" data-cart-product-id="${esc(line.productId)}" data-cart-key="${esc(line.key)}">${image}<div class="shop-cart-line-copy"><h3>${esc(line.title)}</h3>${line.option ? `<p>${esc(line.option)}</p>` : ''}${line.pricing === 'choose' ? '<p class="shop-choose-note">You choose the amount at checkout (minimum ' + esc(money(line.priceCents)) + ').</p>' : ''}</div><div class="shop-cart-line-qty">${quantity}</div><strong class="shop-cart-line-price">${line.pricing === 'choose' ? 'From ' + money(line.priceCents) : money(line.priceCents * line.quantity)}</strong><button type="button" class="shop-remove" data-cart-remove aria-label="Remove ${esc(line.title)}">×</button></article>`;
   }
 
   function renderCart(){
@@ -461,7 +511,7 @@ export function initShopSystem(context){
     if(countNode) countNode.innerHTML = 'Cart <b id="cartCount">' + count + '</b>';
     const wrap = document.getElementById('shopCartItems');
     if(!wrap) return;
-    wrap.innerHTML = cart.length ? cart.map(cartLineHtml).join('') : `<div class="shop-cart-empty"><span class="shop-micro">Nothing here yet</span><h3>Your cart is empty.</h3><p>Explore the collection when you are ready.</p><a href="${base}shop/">Browse The Collection</a></div>`;
+    wrap.innerHTML = cart.length ? cart.map(cartLineHtml).join('') : `<div class="shop-cart-empty"><p>You have nothing in your shopping cart. <a href="${base}shop/" data-cart-continue>Continue Shopping</a></p></div>`;
     const subtotal = cartSubtotalCents(cart);
     const subtotalNode = document.getElementById('shopCartSubtotal');
     subtotalNode.textContent = money(subtotal);
@@ -539,7 +589,7 @@ export function initShopSystem(context){
     if(result.added){
       const quickDialog = document.getElementById('shopQuickViewDialog');
       if(quickDialog?.open) quickDialog.close();
-      saveCart(); setCartOpen(true);
+      saveCart(); showAdded(id, option);
       if(announceNode) announceNode.textContent = result.reason === 'incremented' ? 'Quantity updated.' : 'Added to cart.';
     } else if(result.reason === 'digital-duplicate'){
       if(announceNode) announceNode.textContent = 'This digital resource is already in your cart.';
@@ -556,19 +606,36 @@ export function initShopSystem(context){
     }
   }
 
+  // "Sold Out" / "Coming Soon" shown to the right of the product name.
+  function availabilityNote(p){
+    if(p.status === 'coming_soon') return 'Coming Soon';
+    if(p.type === 'physical' && p.trackInventory && (p.stock === null || p.stock < 1)) return 'Sold Out';
+    if(p.testOnly) return 'Test Only';
+    return '';
+  }
+  function galleryImages(p){
+    return [p.image, ...p.images].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
+  }
+  // Square image (a second photo fades in on hover when there is one),
+  // a Quick View button on hover, then name and price underneath.
   function productCardHtml(product){
     const p = normalizeProduct(product);
-    const purchasable = productIsPurchasable(p);
+    const href = `${base}shop/product.html?id=${encodeURIComponent(p.id)}`;
+    const note = availabilityNote(p);
+    const alt = galleryImages(p)[1];
     return `<article class="shop-product-card" data-product-id="${esc(p.id)}" data-product-type="${esc(p.type)}" data-product-category="${esc(p.category)}" data-price-cents="${p.priceCents === null ? '' : p.priceCents}">
-      <a class="shop-product-image" data-product-link href="${base}shop/product.html?id=${encodeURIComponent(p.id)}" aria-label="View ${esc(p.title)}"${imageStyle(p.image)}>${p.image ? '' : coverCardHtml(p)}</a>
-      <div class="shop-product-card-hover"><button type="button" data-quick-view="${esc(p.id)}">Quick View</button><button type="button" data-add-to-cart="${esc(p.id)}"${purchasable && !purchasesPaused() ? '' : ' disabled'}>${!purchasable ? 'Coming Soon' : purchasesPaused() ? 'Paused' : 'Add To Cart'}</button></div>
-      <div class="shop-product-card-copy"><a data-product-link href="${base}shop/product.html?id=${encodeURIComponent(p.id)}"><h3>${esc(p.title)}</h3></a><span class="shop-product-type">${esc(p.isPlaceholder ? 'Development Preview' : typeLabel(p.type))}${p.collection ? ' · ' + esc(p.collection) : ''}${p.testOnly ? ' · Test Only' : ''}</span><p class="shop-product-price">${esc(money(p.priceCents))}</p></div>
+      <div class="shop-product-media">
+        <a class="shop-product-image" data-product-link href="${href}" aria-label="View ${esc(p.title)}"${imageStyle(p.image)}>${p.image ? '' : coverCardHtml(p)}${alt ? `<span class="shop-product-image-alt"${imageStyle(alt)}></span>` : ''}</a>
+        <div class="shop-quick-view-wrap"><button type="button" class="shop-quick-view-trigger" data-quick-view="${esc(p.id)}" aria-label="Quick view: ${esc(p.title)}">Quick View</button></div>
+      </div>
+      <div class="shop-product-card-copy"><div class="shop-product-title-row"><a data-product-link href="${href}"><h3>${esc(p.title)}</h3></a>${note ? `<span class="shop-product-mark">${esc(note)}</span>` : ''}</div><p class="shop-product-price">${esc(priceLabel(p))}</p></div>
     </article>`;
   }
 
   function sortedFilteredProducts(){
     const q = publicSearch.trim().toLowerCase();
-    const filtered = publicProducts().filter(p => (publicFilter === 'all' || p.category === publicFilter) &&
+    const group = STOREFRONT_CATEGORIES.find(g => g.key === publicFilter);
+    const filtered = publicProducts().filter(p => (!group || !group.categories || group.categories.includes(p.category)) &&
       (!publicCollection || p.collection === publicCollection) &&
       (!q || p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)));
     return filtered.sort((a, b) => {
@@ -580,7 +647,9 @@ export function initShopSystem(context){
   }
 
   function applySettings(){
-    const map = { shopHeroEyebrow: settings.eyebrow, shopHeroTitle: settings.title, shopHeroTagline: settings.tagline, shopHeroDescription: settings.description, shopHeroButton: settings.buttonLabel };
+    // The storefront heading is the fixed "THE UNVEILED / SHOP." mark; the
+    // owner's Appearance words still apply wherever those ids exist.
+    const map = { shopHeroTagline: settings.tagline, shopHeroDescription: settings.description, shopHeroButton: settings.buttonLabel };
     Object.entries(map).forEach(([id, value]) => { const node = document.getElementById(id); if(node) node.textContent = value; });
   }
 
@@ -599,20 +668,33 @@ export function initShopSystem(context){
     if(!row){
       row = document.createElement('nav');
       row.id = 'shopCollectionChips'; row.className = 'shop-collection-chips'; row.setAttribute('aria-label', 'Collections');
-      tabs.insertAdjacentElement('afterend', row);
+      (tabs.closest('.shop-toolbar') || tabs).insertAdjacentElement('afterend', row);
     }
     const active = list.find(c => c.name === publicCollection);
     row.innerHTML = `<button type="button" class="shop-collection-chip${publicCollection ? '' : ' active'}" data-shop-collection="">All Collections</button>` +
       list.map(c => `<button type="button" class="shop-collection-chip${c.name === publicCollection ? ' active' : ''}" data-shop-collection="${esc(c.name)}">${esc(c.name)}</button>`).join('') +
       (active && active.description ? `<p class="shop-collection-description">${esc(active.description)}</p>` : '');
   }
+  // Category row: All + every group that has a public product, as plain
+  // text separated by thin bars (a dropdown on phones).
+  function renderCategoryNav(){
+    const nav = document.getElementById('shopCategoryButtons');
+    if(!nav) return;
+    const used = new Set(publicProducts().map(p => (storefrontGroupFor(p.category) || {}).key).filter(Boolean));
+    const groups = STOREFRONT_CATEGORIES.filter(g => g.key === 'all' || used.has(g.key));
+    if(!groups.some(g => g.key === publicFilter)) publicFilter = 'all';
+    nav.innerHTML = groups.map(g => `<button type="button" class="shop-category-tab${g.key === publicFilter ? ' active' : ''}" data-shop-category="${g.key}" aria-pressed="${g.key === publicFilter}">${esc(g.label)}</button>`).join('<span class="shop-category-sep" aria-hidden="true">|</span>');
+    const select = document.getElementById('shopCategoryFilter');
+    if(select){ select.innerHTML = groups.map(g => `<option value="${g.key}">${esc(g.label)}</option>`).join(''); select.value = publicFilter; }
+  }
   function renderCollection(){
     applySettings();
+    renderCategoryNav();
     renderCollectionChips();
     const grid = document.getElementById('shopProductGrid');
     if(!grid) return;
     const visible = sortedFilteredProducts();
-    grid.innerHTML = visible.length ? visible.map(productCardHtml).join('') : `<div class="shop-collection-empty"><span class="shop-micro">Collection Update</span><h3>${publicFilter === 'all' ? 'The collection is being prepared.' : 'Nothing has been released in this category yet.'}</h3><p>Return soon for new study resources and ministry goods.</p></div>`;
+    grid.innerHTML = visible.length ? visible.map(productCardHtml).join('') : `<div class="shop-collection-empty"><h3>${publicSearch.trim() ? 'No results found.' : publicFilter === 'all' ? 'The collection is being prepared.' : 'Nothing has been released in this category yet.'}</h3><p>${publicSearch.trim() ? 'Try a different search or category.' : 'Return soon for new study resources and ministry goods.'}</p></div>`;
     const count = document.getElementById('shopResultCount');
     if(count) count.textContent = visible.length + ' ' + (visible.length === 1 ? 'product' : 'products');
   }
@@ -640,19 +722,32 @@ export function initShopSystem(context){
     return `${optionSelect}${preview}${digitalNote}<button class="shop-primary-action" type="button" data-add-to-cart="${esc(p.id)}"${purchasable ? '' : ' disabled'}>${purchasable ? 'Add To Cart' : p.status === 'coming_soon' ? 'Coming Soon' : 'Unavailable'}</button><div class="shop-action-status" data-shop-action-status aria-live="polite">${location === 'detail' && !purchasable ? 'Purchasing is not active for this item.' : ''}</div>`;
   }
 
+  function galleryHtml(p, mainId){
+    const gallery = galleryImages(p);
+    const thumbs = gallery.length > 1
+      ? `<div class="shop-gallery-thumbs" role="list">${gallery.map((src, i) => `<button type="button" role="listitem" class="shop-gallery-thumb${i === 0 ? ' active' : ''}" data-gallery-image="${esc(assetUrl(src))}" aria-label="Show image ${i + 1} of ${gallery.length}"${imageStyle(src)}></button>`).join('')}</div>` : '';
+    return `${thumbs}<div class="shop-detail-image" id="${mainId}" data-gallery-main${imageStyle(gallery[0] || '')}>${gallery.length ? '' : coverCardHtml(p)}</div>`;
+  }
   function openQuickView(id, message = ''){
     const p = productById(id);
     const dialog = document.getElementById('shopQuickViewDialog');
     const wrap = document.getElementById('shopQuickViewContent');
     if(!p || !dialog || !wrap) return;
     wrap.dataset.productId = p.id;
-    wrap.innerHTML = `<div class="shop-quick-grid"><div class="shop-quick-image"${imageStyle(p.image)}>${p.image ? '' : coverCardHtml(p)}</div><div class="shop-quick-copy"><span class="shop-micro">${esc(categoryLabel(p.category))}</span><h2 id="shopQuickViewTitle">${esc(p.title)}</h2><p class="shop-quick-price">${esc(priceLabel(p))} <span>·</span> ${esc(formatLabel(p))}</p><p>${esc(p.description || 'Product details will be added by the ministry owner.')}</p>${productControlHtml(p, 'quick')}<a class="shop-text-link" href="${base}shop/product.html?id=${encodeURIComponent(p.id)}">View Full Details ↗</a></div></div>`;
+    const note = availabilityNote(p);
+    wrap.innerHTML = `<div class="shop-quick-grid"><div class="shop-quick-gallery${galleryImages(p).length > 1 ? ' has-thumbs' : ''}">${galleryHtml(p, 'shopQuickMain')}</div><div class="shop-quick-copy"><h2 id="shopQuickViewTitle">${esc(p.title)}</h2><p class="shop-quick-price">${esc(priceLabel(p))}</p>${note ? `<p class="shop-detail-mark">${esc(note)}</p>` : ''}${productControlHtml(p, 'quick')}<a class="shop-text-link" href="${base}shop/product.html?id=${encodeURIComponent(p.id)}">View Full Item</a></div></div>`;
     if(message) wrap.querySelector('[data-shop-action-status]').textContent = message;
+    // Previous / next only make sense on the collection page.
+    const list = document.getElementById('shopProductGrid') ? sortedFilteredProducts().map(x => x.id) : [];
+    dialog.querySelectorAll('[data-quick-step]').forEach(btn => { btn.hidden = list.length < 2 || !list.includes(p.id); });
     if(!dialog.open) dialog.showModal();
   }
-
-  function accordionItemHtml(title, bodyHtml){
-    return `<details class="shop-accordion-item"><summary>${esc(title)}<span class="shop-accordion-icon" aria-hidden="true"></span></summary><div class="shop-accordion-body">${bodyHtml}</div></details>`;
+  function stepQuickView(step){
+    const list = sortedFilteredProducts().map(x => x.id);
+    const current = document.getElementById('shopQuickViewContent')?.dataset.productId;
+    const i = list.indexOf(current);
+    if(i < 0 || list.length < 2) return;
+    openQuickView(list[(i + step + list.length) % list.length]);
   }
 
   function renderProductDetail(){
@@ -669,27 +764,20 @@ export function initShopSystem(context){
     wrap.dataset.productId = p.id;
     document.title = p.title + ' | The Unveiled Assembly';
     const description = p.description || 'Product details will be added by the ministry owner.';
-    const includedHtml = p.included.length ? `<ul>${p.included.map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : `<p>Details will be added by the ministry owner.</p>`;
-    const deliveryText = p.delivery || (p.type === 'digital'
-      ? 'Secure delivery details will be provided when this resource is released.'
-      : 'Shipping details will be provided when this item is released.');
-    const accordion = p.type === 'digital'
-      ? accordionItemHtml('Description', `<p>${esc(description)}</p>`) +
-        accordionItemHtml('What’s Included', includedHtml) +
-        accordionItemHtml('Download & Access', `<p>${esc(deliveryText)}</p>`)
-      : accordionItemHtml('Description', `<p>${esc(description)}</p>`) +
-        accordionItemHtml('Product Details', includedHtml) +
-        accordionItemHtml('Shipping & Returns', `<p>${esc(deliveryText)}</p>`);
-    wrap.innerHTML = `<div class="shop-detail-breadcrumb"><a href="${base}shop/">Shop</a><span>/</span>${p.collection ? `<a href="${base}shop/?collection=${encodeURIComponent(p.collection)}">${esc(p.collection)}</a>` : `<span>${esc(categoryLabel(p.category))}</span>`}</div>
-      <h1>${esc(p.title)}</h1>
-      <p class="shop-detail-priceline">${esc(priceLabel(p))} <span>·</span> ${esc(formatLabel(p))}</p>
-      <div class="shop-detail-rule"></div>
-      <div class="shop-detail-image"${imageStyle(p.image)}>${p.image ? '' : coverCardHtml(p)}</div>
-      <p class="shop-detail-description">${esc(description)}</p>
-      <p class="shop-detail-access-line">${esc(accessLineLabel(p))}</p>
-      ${productControlHtml(p, 'detail')}
-      <div class="shop-detail-rule"></div>
-      <div class="shop-accordion">${accordion}</div>`;
+    const included = p.included.length ? `<ul>${p.included.map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : '';
+    const note = availabilityNote(p);
+    wrap.innerHTML = `<nav class="shop-detail-breadcrumb" aria-label="Breadcrumb"><a href="${base}shop/">SHOP</a><span aria-hidden="true">›</span><span aria-current="page">${esc(p.title)}</span></nav>
+      <div class="shop-detail-layout">
+        <div class="shop-detail-gallery${galleryImages(p).length > 1 ? ' has-thumbs' : ''}">${galleryHtml(p, 'shopGalleryMain')}</div>
+        <div class="shop-detail-info">
+          <h1>${esc(p.title)}</h1>
+          ${p.subtitle ? `<p class="shop-detail-subtitle">${esc(p.subtitle)}</p>` : ''}
+          <p class="shop-detail-priceline">${esc(priceLabel(p))}</p>
+          ${note ? `<p class="shop-detail-mark">${esc(note)}</p>` : ''}
+          <div class="shop-detail-description"><p>${esc(description)}</p>${included}${p.delivery ? `<p>${esc(p.delivery)}</p>` : ''}</div>
+          ${productControlHtml(p, 'detail')}
+        </div>
+      </div>`;
   }
 
   function wirePublic(){
@@ -702,8 +790,6 @@ export function initShopSystem(context){
     document.getElementById('shopCategoryButtons')?.addEventListener('click', event => {
       const btn = event.target.closest('[data-shop-category]'); if(!btn) return;
       publicFilter = btn.dataset.shopCategory;
-      document.querySelectorAll('[data-shop-category]').forEach(node => node.classList.toggle('active', node === btn));
-      if(filter) filter.value = publicFilter;
       renderCollection();
     });
     document.addEventListener('click', event => {
@@ -727,9 +813,15 @@ export function initShopSystem(context){
     document.getElementById('shopCheckoutBtn')?.addEventListener('click', startCheckout);
     document.getElementById('shopDiscountForm')?.addEventListener('submit', applyDiscount);
     document.getElementById('shopQuickViewClose')?.addEventListener('click', () => document.getElementById('shopQuickViewDialog')?.close());
+    document.querySelectorAll('[data-quick-step]').forEach(btn => btn.addEventListener('click', () => stepQuickView(Number(btn.dataset.quickStep))));
+    document.getElementById('shopAddedClose')?.addEventListener('click', () => setAddedOpen(false));
+    document.getElementById('shopAddedBackdrop')?.addEventListener('click', () => setAddedOpen(false));
+    document.getElementById('shopAddedViewCart')?.addEventListener('click', () => { setAddedOpen(false); setCartOpen(true); });
+    document.getElementById('shopAddedCheckout')?.addEventListener('click', () => { setAddedOpen(false); setCartOpen(true); startCheckout(); });
     document.getElementById('shopQuickViewDialog')?.addEventListener('click', event => { if(event.target === event.currentTarget) event.currentTarget.close(); });
-    document.addEventListener('keydown', event => { if(event.key === 'Escape') setCartOpen(false); });
+    document.addEventListener('keydown', event => { if(event.key === 'Escape'){ setAddedOpen(false); setCartOpen(false); } });
     document.addEventListener('click', event => {
+      if(event.target.closest('[data-cart-continue]') && document.getElementById('shopProductGrid')){ event.preventDefault(); setCartOpen(false); return; }
       const quick = event.target.closest('[data-quick-view]');
       if(quick){ openQuickView(quick.dataset.quickView); return; }
       const add = event.target.closest('[data-add-to-cart]');
@@ -741,9 +833,10 @@ export function initShopSystem(context){
       }
       const gallery = event.target.closest('[data-gallery-image]');
       if(gallery){
-        const main = document.getElementById('shopGalleryMain');
+        const box = gallery.closest('.shop-detail-gallery, .shop-quick-gallery') || document;
+        const main = box.querySelector('[data-gallery-main]');
         if(main) main.style.backgroundImage = `url("${gallery.dataset.galleryImage.replace(/"/g, '%22')}")`;
-        document.querySelectorAll('[data-gallery-image]').forEach(node => node.classList.toggle('active', node === gallery));
+        box.querySelectorAll('[data-gallery-image]').forEach(node => node.classList.toggle('active', node === gallery));
         return;
       }
       const cartLine = event.target.closest('[data-cart-key]');
@@ -843,7 +936,7 @@ export function initShopSystem(context){
         <span class="store-editor-step-label">Step 2 — The essentials.</span>
         <div class="booking-grid">
           <div class="booking-field full"><label>Product Title</label><input id="storeProductTitle" value="${esc(isNew ? '' : p.title)}" required /></div>
-          <div class="booking-field"><label>Category</label><select id="storeProductCategory"><option value="digital"${p.category === 'digital' ? ' selected' : ''}>Digital Study Resources</option><option value="audio"${p.category === 'audio' ? ' selected' : ''}>Audio Teachings</option><option value="study"${p.category === 'study' ? ' selected' : ''}>Bible Studies</option><option value="books"${p.category === 'books' ? ' selected' : ''}>Physical Study Books</option><option value="apparel"${p.category === 'apparel' ? ' selected' : ''}>Apparel &amp; Accessories</option></select></div>
+          <div class="booking-field"><label>Category</label><select id="storeProductCategory"><option value="digital"${p.category === 'digital' ? ' selected' : ''}>Digital Studies</option><option value="audio"${p.category === 'audio' ? ' selected' : ''}>Audio Teachings</option><option value="study"${p.category === 'study' ? ' selected' : ''}>Bible Studies</option><option value="books"${p.category === 'books' ? ' selected' : ''}>Books</option><option value="workbooks"${p.category === 'workbooks' ? ' selected' : ''}>Workbooks</option><option value="apparel"${p.category === 'apparel' ? ' selected' : ''}>Apparel</option><option value="accessories"${p.category === 'accessories' ? ' selected' : ''}>Accessories</option></select></div>
           <div class="booking-field"><label for="storeProductCollection">Collection</label><input id="storeProductCollection" list="storeCollectionOptions" value="${esc(p.collection)}" placeholder="Choose or type a collection" /><datalist id="storeCollectionOptions">${(store.collections || []).map(c => `<option value="${esc(c.name)}"></option>`).join('')}</datalist></div>
           <div class="booking-field"><label for="storeProductFormat">Format (digital)</label><select id="storeProductFormat">${Object.entries(PRODUCT_FORMATS).map(([v, l]) => `<option value="${v}"${p.format === v ? ' selected' : ''}>${l}</option>`).join('')}</select><small class="admin-hint">Audio products can be prepared now; they can’t be sold until audio delivery is connected.</small></div>
           <div class="booking-field"><label for="storeProductPricing">Pricing</label><select id="storeProductPricing"><option value="fixed"${p.pricing !== 'choose' ? ' selected' : ''}>Fixed price</option><option value="choose"${p.pricing === 'choose' ? ' selected' : ''}>Customer chooses (with a minimum)</option></select><small class="admin-hint">“Customer chooses” uses an existing Stripe price set to “customer chooses”; the price below is its minimum.</small></div>
@@ -894,7 +987,7 @@ export function initShopSystem(context){
 
   function renderOwnerAppearance(){
     const wrap = document.getElementById('ownerStoreAppearance'); if(!wrap) return;
-    wrap.innerHTML = `<form id="ownerStoreAppearanceForm" class="store-appearance-form"><div class="store-products-head"><div><h4>Shop Appearance</h4><p>Edit the Shop hero words without changing the established layout.</p></div></div><div class="booking-grid"><div class="booking-field"><label>Eyebrow</label><input id="storeAppearanceEyebrow" value="${esc(settings.eyebrow)}" /></div><div class="booking-field"><label>Page Title</label><input id="storeAppearanceTitle" value="${esc(settings.title)}" /></div><div class="booking-field full"><label>Tagline</label><input id="storeAppearanceTagline" value="${esc(settings.tagline)}" /></div><div class="booking-field full"><label>Description</label><textarea id="storeAppearanceDescription" rows="4">${esc(settings.description)}</textarea></div><div class="booking-field"><label>Button Label</label><input id="storeAppearanceButton" value="${esc(settings.buttonLabel)}" /></div></div><button class="admin-btn-solid" type="submit">Save Shop Appearance</button><div class="form-status" id="ownerStoreAppearanceStatus" role="status" aria-live="polite"></div></form>`;
+    wrap.innerHTML = `<form id="ownerStoreAppearanceForm" class="store-appearance-form"><div class="store-products-head"><div><h4>Shop Appearance</h4><p>The storefront uses a plain “SHOP” heading, so these words are saved but not shown in the current design.</p></div></div><div class="booking-grid"><div class="booking-field"><label>Eyebrow</label><input id="storeAppearanceEyebrow" value="${esc(settings.eyebrow)}" /></div><div class="booking-field"><label>Page Title</label><input id="storeAppearanceTitle" value="${esc(settings.title)}" /></div><div class="booking-field full"><label>Tagline</label><input id="storeAppearanceTagline" value="${esc(settings.tagline)}" /></div><div class="booking-field full"><label>Description <small class="admin-hint">(kept, but not shown in the current compact Shop design)</small></label><textarea id="storeAppearanceDescription" rows="4">${esc(settings.description)}</textarea></div><div class="booking-field"><label>Button Label <small class="admin-hint">(not shown in the current design)</small></label><input id="storeAppearanceButton" value="${esc(settings.buttonLabel)}" /></div></div><button class="admin-btn-solid" type="submit">Save Shop Appearance</button><div class="form-status" id="ownerStoreAppearanceStatus" role="status" aria-live="polite"></div></form>`;
   }
 
   function renderAdmin(){
