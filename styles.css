@@ -5775,3 +5775,9 @@ html:not(#_ua) body .tp-wrap .tp-block-title{font-size:var(--text-h4);margin:0 0
 #teachingEditDialog .admin-status-pill.rescheduled{background:var(--owner-amber-soft,#FDF3E1);color:var(--owner-amber-text,#8A5300)}
 #teachingEditDialog .admin-status-pill.cancelled{background:var(--owner-red-soft,#FBEAEC);color:var(--owner-red-text,#A8323F)}
 @media(max-width:640px){#teachingEditDialog .tm-occ-row{grid-template-columns:1fr}}
+/* Hidden form rows stay hidden even where a field's own display rule applies. */
+#teachingEditDialog :is(.booking-field,.admin-checkbox-field,.tm-occ-edit)[hidden]{display:none}
+@media(max-width:520px){
+  #teachingEditDialog .admin-editor-head{flex-wrap:wrap;row-gap:10px}
+  #teachingEditDialog .admin-editor-head-right{flex-wrap:wrap;max-width:100%;min-width:0}
+}
