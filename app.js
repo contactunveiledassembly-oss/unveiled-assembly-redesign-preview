@@ -4921,7 +4921,11 @@ function testimonialCardHtml(item){
   const text = item.publicText || item.publicDisplayText || item.message || '';
   const videoUrl = VIDEO_PREVIEW_URLS[item.id];
   let media = '';
-  if(item.hasVideoPreview){
+  // A testimony video has never been durably stored (no upload backend
+  // yet), so outside the local preview a "video attached" flag can only
+  // ever produce the broken "preview expired" box. Production shows the
+  // testimony's text only; the record itself is untouched.
+  if(item.hasVideoPreview && (videoUrl || DEMO_MODE)){
     media = videoUrl
       ? '<div class="testimony-video-frame" data-video-play="' + item.id + '"><video src="' + escapeHtml(videoUrl) + '" muted playsinline preload="metadata"></video><span class="video-play-overlay">▶</span></div>'
       : '<div class="testimony-video-frame testimony-video-expired"><span class="video-play-overlay">▶</span><p>Video preview only available during this browser session — re-upload to preview again.</p></div>';
