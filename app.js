@@ -3448,6 +3448,7 @@ function dialogsHtml(){
       <p class="member-preview-inline-note" id="classroomPreviewNote" hidden>Owner Preview — actions in this classroom (questions, attendance, checklist) are disabled while previewing.</p>
       <div class="admin-tabs" id="classroomTabs" style="margin:18px 0 20px">
         <button type="button" class="admin-tab active" data-classroom-tab="overview">Overview</button>
+        <button type="button" class="admin-tab" data-classroom-tab="sessions">Sessions</button>
         <button type="button" class="admin-tab" data-classroom-tab="preparation">Preparation</button>
         <button type="button" class="admin-tab" data-classroom-tab="notes">Notes</button>
         <button type="button" class="admin-tab" data-classroom-tab="resources">Resources</button>
@@ -3464,6 +3465,10 @@ function dialogsHtml(){
         <div id="classroomZoomInfo" hidden></div>
         <div class="admin-microlabel" style="margin:20px 0 8px">Lesson Summary</div>
         <div id="classroomLessonSummary"></div>
+      </div>
+      <div data-classroom-panel="sessions" hidden>
+        <div class="admin-microlabel" style="margin-bottom:10px">Sessions, Links &amp; Materials</div>
+        <div id="classroomSessionsList"></div>
       </div>
       <div data-classroom-panel="preparation" hidden>
         <div class="admin-microlabel" style="margin-bottom:10px">Class Preparation</div>
@@ -9356,15 +9361,18 @@ function memberClassRowHtml(r){
   const art = teachingCardArt(t);
   const formatLabel = t.format === 'zoom' ? 'Live On Zoom' : t.format === 'in-person' ? ('In Person' + (t.location ? ' — ' + t.location : '')) : t.format === 'hybrid' ? 'Hybrid' : 'Class';
   const accessReady = registrationGrantsClassroomAccess(r);
+  const kind = TeachingCore.teachingKind(t);
   const statusClass = accessReady ? 'confirmed' : r.status === 'cancelled' ? 'cancelled' : 'pending';
-  const statusLabel = accessReady ? (r.status === 'complimentary' ? 'Complimentary' : 'Confirmed') : r.status === 'cancelled' ? 'Cancelled' : 'Pending';
+  const statusLabel = accessReady ? (r.status === 'complimentary' ? 'Complimentary' : kind === 'group' ? 'Member' : 'Confirmed')
+    : r.status === 'cancelled' ? 'Cancelled' : r.status === 'pending_approval' ? 'Awaiting Approval' : 'Pending';
   return '<article class="portal-panel member-record-card">' +
     '<div class="member-record-art"' + (art ? ' style="background-image:url(\'' + escapeHtml(art) + '\')"' : '') + '></div><div class="member-record-content">' +
     '<div class="member-record-head">' +
     '<div><strong>' + escapeHtml(t.title || r.teachingTitle) + '</strong>' + (t.subtitle ? '<span class="member-record-sub">' + escapeHtml(t.subtitle) + '</span>' : '') + '</div>' +
     '<span class="admin-status-pill ' + statusClass + '">' + statusLabel + '</span>' +
     '</div>' +
-    '<p class="member-record-meta">' + escapeHtml(formatTeachingDate(r.teachingDate)) + ' · ' + escapeHtml(formatTeachingTime(t.startTime, t.timeZone)) + ' · ' + escapeHtml(formatLabel) + '</p>' +
+    (kind !== 'class' ? '<p class="member-record-meta">' + escapeHtml(TEACHING_KIND_LABELS[kind] + ' · ' + teachingScheduleSummary(t).join(' · ')) + '</p>' : '') +
+    '<p class="member-record-meta"' + (kind !== 'class' ? ' hidden' : '') + '>' + escapeHtml(formatTeachingDate(r.teachingDate)) + ' · ' + escapeHtml(formatTeachingTime(t.startTime, t.timeZone)) + ' · ' + escapeHtml(formatLabel) + '</p>' +
     '<p class="member-record-conf">Confirmation <strong>' + escapeHtml(r.confirmationId || '—') + '</strong></p>' +
     '<div class="member-record-actions">' +
     (accessReady ? '<button class="portal-secondary" type="button" data-member-view-classroom="' + escapeHtml(r.teachingId) + '" style="min-height:32px;padding:0 12px;font-size:9px">Open Classroom</button>' : '<button class="portal-secondary" type="button" data-member-tab-link="receipts" style="min-height:32px;padding:0 12px;font-size:9px">Review Status</button>') +
@@ -9378,8 +9386,12 @@ function renderMemberClassesList(){
   const activeTab = document.querySelector('#memberClassesSubTabs .admin-tab.active');
   const mode = activeTab ? activeTab.dataset.memberClassesTab : 'upcoming';
   const today = new Date().toISOString().slice(0, 10);
-  const rows = myTeachingRegistrations().filter(r => mode === 'upcoming' ? r.teachingDate >= today : r.teachingDate < today)
-    .sort((a, b) => mode === 'upcoming' ? a.teachingDate.localeCompare(b.teachingDate) : b.teachingDate.localeCompare(a.teachingDate));
+  // Teaching platform: a series or study group stays "upcoming" while it
+  // still has sessions; requests and pending registrations show too.
+  const nextAt = r => { const t = TEACHINGS[r.teachingId]; if(!t) return Number.MAX_SAFE_INTEGER; const n = TeachingCore.splitSessions(teachingSessionsFor(t), Date.now()).next; return n ? n.startsAt : Number.MAX_SAFE_INTEGER; };
+  const isUpcoming = r => { const t = TEACHINGS[r.teachingId]; return t ? !teachingIsPast(t) : (r.teachingDate || '') >= new Date().toISOString().slice(0, 10); };
+  const rows = myTeachingRegistrations().filter(r => !['declined', 'removed'].includes(r.status) && (mode === 'upcoming' ? isUpcoming(r) : !isUpcoming(r)))
+    .sort((a, b) => mode === 'upcoming' ? nextAt(a) - nextAt(b) : (b.teachingDate || '').localeCompare(a.teachingDate || ''));
   wrap.innerHTML = rows.length === 0
     ? '<p style="color:var(--stone)">No ' + mode + ' classes yet.</p>'
     : rows.map(memberClassRowHtml).join('');
@@ -9806,6 +9818,77 @@ function renderClassroomAnnouncements(teachingId){
     if(pinned) pinWrap.innerHTML = classroomAnnouncementRowHtml(pinned, pinned === overlayItem);
   }
 }
+// ---- Classroom data in production (Nov 2026) ----
+const CLASSROOM_REMOTE_LOADED = {};
+async function loadClassroomRemote(teachingId){
+  try {
+    const res = await httpsCallable(getFunctions(fbApp), 'getClassroom')({ teachingId });
+    const data = res.data || {};
+    CLASSROOM_CONTENT[teachingId] = Array.isArray(data.items) ? data.items : [];
+    CLASS_ANNOUNCEMENTS = CLASS_ANNOUNCEMENTS.filter(a => a.teachingId !== teachingId).concat((data.announcements || []).map(a => ({ ...a, createdAt: a.publishAt })));
+    if(data.links) CLASSROOM_LINK_CACHE[teachingId] = data.links;
+    if(currentUser && !(currentProfile && currentProfile.role === 'admin')){
+      const qs = await getDocs(query(collection(db, 'classQuestions'), where('uid', '==', currentUser.uid), where('teachingId', '==', teachingId)));
+      const mine = []; qs.forEach(d => mine.push({ id: d.id, ...d.data() }));
+      CLASS_QUESTIONS = CLASS_QUESTIONS.filter(q => !(q.teachingId === teachingId && q.uid === currentUser.uid)).concat(mine);
+    }
+  } catch (err) { console.warn('[classroom] could not load classroom', err); }
+}
+async function loadOwnerClassroomRemote(teachingId){
+  if(DEMO_MODE || !teachingId || !(currentProfile && currentProfile.role === 'admin')) return;
+  await loadClassroomRemote(teachingId);
+  try {
+    const qs = await getDocs(query(collection(db, 'classQuestions'), where('teachingId', '==', teachingId)));
+    const all = []; qs.forEach(d => all.push({ id: d.id, ...d.data() }));
+    CLASS_QUESTIONS = CLASS_QUESTIONS.filter(q => q.teachingId !== teachingId).concat(all);
+  } catch (err) { console.warn('[classroom] could not load questions', err); }
+}
+const CLASSROOM_LINK_CACHE = {};
+// Owner writes (production only — the preview keeps its browser data).
+// firestore.rules: classroomContent / classAnnouncements are owner-write,
+// enrolled-read; classQuestions are member-create (own, enrolled) and
+// owner-update.
+function classroomReleaseAt(teachingId, item){
+  if(item.releaseMode === 'fixed-datetime' && item.releaseAt) return new Date(item.releaseAt);
+  if(item.releaseMode !== 'hours-before-class') return null;
+  const t = TEACHINGS[teachingId]; if(!t) return null;
+  const list = teachingSessionsFor(t).filter(x => x.status !== 'cancelled');
+  const target = (item.sessionId && list.find(x => x.id === item.sessionId)) || TeachingCore.splitSessions(list, Date.now()).next || list[0];
+  return target ? new Date(target.startsAt - (Number(item.releaseHours) || 24) * 3600000) : null;
+}
+async function persistClassroomItem(teachingId, item){
+  if(DEMO_MODE) return;
+  const releaseAt = classroomReleaseAt(teachingId, item);
+  await setDoc(doc(db, 'classroomContent', teachingId, 'items', item.id), { ...item, releaseAt: releaseAt || null, publishedAt: new Date() });
+}
+async function removeClassroomItem(teachingId, id){ if(!DEMO_MODE) await deleteDoc(doc(db, 'classroomContent', teachingId, 'items', id)); }
+async function persistAnnouncement(a){ if(!DEMO_MODE) await setDoc(doc(db, 'classAnnouncements', a.id), { ...a, publishAt: a.publishAt ? new Date(a.publishAt) : new Date() }); }
+async function persistQuestion(q){ if(!DEMO_MODE) await setDoc(doc(db, 'classQuestions', q.id), q); }
+async function updateQuestionRemote(q, patch){ if(!DEMO_MODE) await updateDoc(doc(db, 'classQuestions', q.id), patch); }
+
+// Sessions tab: date blocks, the private link for each upcoming session
+// (session link, else the main meeting link), and that session's
+// materials and recordings.
+async function renderClassroomSessions(teachingId, t){
+  const wrap = document.getElementById('classroomSessionsList');
+  if(!wrap) return;
+  const sessions = teachingSessionsFor(t);
+  const { upcoming, past } = TeachingCore.splitSessions(sessions, Date.now());
+  const links = CLASSROOM_LINK_CACHE[teachingId] || await fetchTeachingZoomInfo(teachingId) || {};
+  const content = CLASSROOM_CONTENT[teachingId] || [];
+  const row = (x, isPast) => {
+    const link = (links.sessionLinks && links.sessionLinks[x.id]) || links.zoomUrl || '';
+    const mats = content.filter(c => c.sessionId === x.id);
+    const flag = x.status === 'cancelled' ? ' · Cancelled' : x.status === 'rescheduled' ? ' · Rescheduled' : '';
+    return '<div class="portal-row classroom-session-row"><span class="tp-date" aria-hidden="true"><span>' + escapeHtml(new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(new Date(TeachingCore.parseYmd(x.date)))) + '</span><strong>' + Number(x.date.slice(8, 10)) + '</strong></span>' +
+      '<div><strong>' + escapeHtml(x.title || 'Session') + '</strong><small>' + escapeHtml(teachingSessionWhen(x) + flag) + (x.note ? ' — ' + escapeHtml(x.note) : '') + '</small>' +
+      (mats.length ? '<ul class="classroom-session-materials">' + mats.map(m => '<li>' + (m.url ? '<a href="' + escapeHtml(m.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(m.title) + '</a>' : escapeHtml(m.title)) + ' <span>' + escapeHtml(m.kind === 'recording' ? 'Recording' : m.kind === 'resource' ? 'Resource' : 'Notes') + '</span></li>').join('') + '</ul>' : '') + '</div>' +
+      (!isPast && x.status !== 'cancelled' && link ? '<a class="portal-secondary" href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center">Join Meeting</a>' : '') +
+    '</div>';
+  };
+  wrap.innerHTML = (upcoming.length ? '<div class="admin-microlabel" style="margin:6px 0 8px">Upcoming</div>' + upcoming.slice(0, 8).map(x => row(x, false)).join('') : '<p class="admin-hint">No upcoming sessions are scheduled.</p>') +
+    (past.length ? '<div class="admin-microlabel" style="margin:18px 0 8px">Past</div>' + past.slice(0, 12).map(x => row(x, true)).join('') : '');
+}
 async function renderClassroomZoomInfo(teachingId, t){
   const zoomLabel = document.getElementById('classroomZoomLabel');
   const zoomWrap = document.getElementById('classroomZoomInfo');
@@ -9832,6 +9915,13 @@ function openClassroom(teachingId){
     if(document.getElementById('portalMemberStatus')) document.getElementById('portalMemberStatus').textContent = "Your classroom access is not active yet. Check Purchases & Receipts for the current registration status.";
     return;
   }
+  // Production: materials, announcements, questions and links come from
+  // the server (getClassroom checks the enrollment and release times).
+  if(!DEMO_MODE && !ownerPreviewActive && !CLASSROOM_REMOTE_LOADED[teachingId]){
+    CLASSROOM_REMOTE_LOADED[teachingId] = true;
+    loadClassroomRemote(teachingId).finally(() => openClassroom(teachingId));
+    return;
+  }
   classroomTeachingId = teachingId;
   const formatLabel = t.format === 'zoom' ? 'Live On Zoom' : t.format === 'in-person' ? ('In Person' + (t.location ? ' — ' + t.location : '')) : t.format === 'hybrid' ? 'Hybrid' : 'Class';
   document.getElementById('classroomTitle').textContent = t.title || 'Classroom';
@@ -9848,8 +9938,12 @@ function openClassroom(teachingId){
     scriptureEl.innerHTML = '“' + escapeHtml(scripture.body) + '”<cite>' + escapeHtml(scripture.ref || '') + '</cite>';
   } else { scriptureLabel.hidden = true; scriptureEl.hidden = true; }
   renderClassroomZoomInfo(teachingId, t);
+  renderClassroomSessions(teachingId, t);
+  if(TeachingCore.teachingKind(t) !== 'class'){
+    document.getElementById('classroomMetaRow').innerHTML = teachingScheduleSummary(t).concat([formatLabel]).map(x => '<span>' + escapeHtml(x) + '</span>').join('');
+  }
   const notes = content.filter(c => c.kind === 'note' || c.kind === 'study-guide' || c.kind === 'lesson-summary');
-  const resources = content.filter(c => c.kind === 'resource' || c.kind === 'file' || c.kind === 'scripture-list');
+  const resources = content.filter(c => c.kind === 'resource' || c.kind === 'file' || c.kind === 'scripture-list' || c.kind === 'recording');
   // A draft note/resource being previewed via "Preview In Member View"
   // (Teaching Edit → Classroom Content) shows here, prepended and
   // badged, without ever having been written to CLASSROOM_CONTENT.
@@ -9926,6 +10020,7 @@ document.getElementById('classroomQuestionForm').addEventListener('submit', even
   };
   CLASS_QUESTIONS.unshift(q);
   saveClassQuestions();
+  persistQuestion(q).catch(err => console.warn('[classroom] question not saved', err));
   DEMO_NOTIFICATIONS.unshift({ id: 'n' + (++DEMO_NOTIF_SEQ), read: false, title: 'New Class Question',
     detail: (q.name || 'A member') + ' asked a question about ' + (t ? t.title : 'a class') + '.' });
   renderOwnerNotifications();
@@ -14020,6 +14115,7 @@ document.getElementById('classroomAddPublishBtn').addEventListener('click', () =
   if(!CLASSROOM_CONTENT[teachingId]) CLASSROOM_CONTENT[teachingId] = [];
   CLASSROOM_CONTENT[teachingId].unshift(item);
   saveClassroomContent();
+  persistClassroomItem(teachingId, item).catch(err => { console.error('[classroom] publish failed', err); document.getElementById('classroomAddStatus').textContent = 'Could not save to the database — please try again.'; });
   document.getElementById('classroomAddTitle').value = '';
   document.getElementById('classroomAddBody').value = '';
   document.getElementById('classroomAddUrl').value = '';
@@ -14070,8 +14166,10 @@ document.getElementById('teachingEditClassroomList').addEventListener('click', e
   const row = event.target.closest('[data-classroom-content-id]');
   const teachingId = document.getElementById('teachingEditId').value;
   if(!teachingId || !CLASSROOM_CONTENT[teachingId]) return;
-  CLASSROOM_CONTENT[teachingId] = CLASSROOM_CONTENT[teachingId].filter(c => c.id !== row.dataset.classroomContentId);
+  const removedId = row.dataset.classroomContentId;
+  CLASSROOM_CONTENT[teachingId] = CLASSROOM_CONTENT[teachingId].filter(c => c.id !== removedId);
   saveClassroomContent();
+  removeClassroomItem(teachingId, removedId).catch(err => console.warn('[classroom] remove failed', err));
   renderTeachingEditClassroomList(teachingId);
 });
 document.getElementById('teachingEditPrepChecklistSaveBtn').addEventListener('click', () => {
@@ -14120,12 +14218,13 @@ document.getElementById('teachingEditQuestionsList').addEventListener('click', e
     q.answer = answer; q.answeredAt = new Date().toISOString();
     if(answer && q.status === 'pending') q.status = 'answered';
     saveClassQuestions();
+    updateQuestionRemote(q, { answer: q.answer, answeredAt: q.answeredAt, status: q.status }).catch(err => console.warn('[classroom] answer not saved', err));
     if(q.uid) pushMemberNotification(q.uid, 'question-answered', 'Question Answered', (TEACHINGS[teachingId] ? TEACHINGS[teachingId].title : 'Your class') + ' — the ministry team answered your question.');
     renderTeachingEditQuestions(teachingId);
   } else if(event.target.closest('.class-question-mark-addressed')){
-    q.status = 'addressed-in-class'; saveClassQuestions(); renderTeachingEditQuestions(teachingId);
+    q.status = 'addressed-in-class'; saveClassQuestions(); updateQuestionRemote(q, { status: q.status }).catch(() => {}); renderTeachingEditQuestions(teachingId);
   } else if(event.target.closest('.class-question-archive')){
-    q.status = 'archived'; saveClassQuestions(); renderTeachingEditQuestions(teachingId);
+    q.status = 'archived'; saveClassQuestions(); updateQuestionRemote(q, { status: q.status }).catch(() => {}); renderTeachingEditQuestions(teachingId);
   }
 });
 
@@ -14173,6 +14272,9 @@ document.getElementById('classAnnPublishBtn').addEventListener('click', () => {
     CLASS_ANNOUNCEMENTS.unshift({ id: 'ann-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), teachingId, sessionId, title, body, status, pinned, publishAt, createdAt: new Date().toISOString() });
   }
   saveClassAnnouncements();
+  // The announcement just created or edited (identified by its content).
+  const savedAnn = CLASS_ANNOUNCEMENTS.find(a => a.teachingId === teachingId && a.title === title && a.body === body && a.publishAt === publishAt);
+  if(savedAnn) persistAnnouncement(savedAnn).catch(err => console.warn('[classroom] announcement not saved', err));
   document.getElementById('classAnnTitle').value = '';
   document.getElementById('classAnnBody').value = '';
   document.getElementById('classAnnStatus').value = 'published';
@@ -14619,6 +14721,7 @@ const teachingEditStatusMsg = document.getElementById('teachingEditStatusMsg');
 async function openTeachingEditor(id){
   const t = id ? TEACHINGS[id] : null;
   const zoom = id ? await fetchTeachingZoomInfo(id) : {};
+  if(id) await loadOwnerClassroomRemote(id);
   fillTeachingEditForm(t, zoom);
   teachingEditStatusMsg.textContent = '';
   teachingEditDialog.showModal();
