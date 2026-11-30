@@ -194,6 +194,45 @@ await test('public teaching info is readable without signing in; drafts are not'
   assert.equal(await fsReq('GET', 'teachings/draft-class'), 403);
 });
 
+// ---- getClassroom: protected materials, links and announcements ----
+await db.doc('classroomContent/free-class/items/later').set({ kind: 'note', title: 'Released later', body: 'x', releaseMode: 'fixed-datetime', releaseAt: new Date(Date.now() + 86400000) });
+await db.doc('classroomContent/free-class/items/rec-1').set({ kind: 'recording', title: 'Session recording', url: 'https://example.com/rec', sessionId: 'main', releaseMode: 'immediate' });
+await db.doc('classAnnouncements/ann-live').set({ teachingId: 'free-class', title: 'Welcome', body: 'Hello', status: 'published', publishAt: new Date(Date.now() - 60000) });
+await db.doc('classAnnouncements/ann-draft').set({ teachingId: 'free-class', title: 'Draft', body: 'Not yet', status: 'draft', publishAt: new Date() });
+await test('enrolled member gets released materials, published announcements and private links', async () => {
+  const r = await callFn('getClassroom', { teachingId: 'free-class' }, a.token);
+  assert.ok(!r.error, r.message);
+  const ids = r.items.map(x => x.id).sort();
+  assert.deepEqual(ids, ['note-1', 'rec-1']);
+  assert.deepEqual(r.announcements.map(x => x.id), ['ann-live']);
+  assert.equal(r.links.sessionLinks.main, 'https://example.com/private-session');
+  assert.equal(r.items.find(x => x.id === 'rec-1').sessionId, 'main');
+});
+await test('non-member, pending request and signed-out visitor get nothing', async () => {
+  assert.equal((await callFn('getClassroom', { teachingId: 'free-class' }, c.token)).error, 'PERMISSION_DENIED');
+  assert.equal((await callFn('getClassroom', { teachingId: 'group-approval' }, c.token)).error, 'PERMISSION_DENIED');
+  assert.equal((await callFn('getClassroom', { teachingId: 'free-class' })).error, 'UNAUTHENTICATED');
+});
+await test('owner sees everything, including scheduled items', async () => {
+  const r = await callFn('getClassroom', { teachingId: 'free-class' }, owner.token);
+  assert.ok(r.items.some(x => x.id === 'later')); assert.ok(r.announcements.some(x => x.id === 'ann-draft'));
+});
+await test('a suspended (disputed) enrollment loses classroom access', async () => {
+  await db.doc('classEnrollments/free-class_member-a').update({ status: 'suspended' });
+  assert.equal((await callFn('getClassroom', { teachingId: 'free-class' }, a.token)).error, 'PERMISSION_DENIED');
+  await db.doc('classEnrollments/free-class_member-a').update({ status: 'confirmed' });
+});
+await test('member questions: enrolled member can ask; only they and the owner can read it', async () => {
+  const qDoc = fields({ teachingId: 'free-class', uid: a.uid, question: 'When is the next session?', status: 'pending' });
+  const r = await fetch(`${FS}/classQuestions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.token }, body: JSON.stringify(qDoc) });
+  assert.equal(r.status, 200);
+  const id = (await r.json()).name.split('/').pop();
+  assert.equal(await fsReq('GET', 'classQuestions/' + id, a.token), 200);
+  assert.equal(await fsReq('GET', 'classQuestions/' + id, c.token), 403);
+  assert.equal(await fsReq('GET', 'classQuestions/' + id, owner.token), 200);
+  assert.equal(await fsReq('POST', 'classQuestions', c.token, fields({ teachingId: 'free-class', uid: c.uid, question: 'x', status: 'pending' })), 403);
+});
+
 console.log(results.join('\n'));
 const failed = results.filter(r => r.startsWith('FAIL')).length;
 console.log((results.length - failed) + '/' + results.length + ' passed');

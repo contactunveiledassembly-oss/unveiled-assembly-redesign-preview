@@ -299,6 +299,52 @@ exports.joinTeaching = onCall({ cors: ALLOWED_RETURN_ORIGINS }, async request =>
   });
 });
 
+/* ---------------------------------------------------------------
+   getClassroom — everything a registered member may see for one
+   teaching, decided on the server: released classroom materials
+   (release times enforced here), published announcements, and the
+   private meeting links. Only an active enrollment (or the owner)
+   gets anything; a pending request, waitlist entry, suspended or
+   refunded registration gets nothing.
+   --------------------------------------------------------------- */
+const toMillis = v => v && typeof v.toMillis === 'function' ? v.toMillis() : (typeof v === 'string' || typeof v === 'number') ? new Date(v).getTime() : null;
+exports.getClassroom = onCall({ cors: ALLOWED_RETURN_ORIGINS }, async request => {
+  const uid = request.auth ? request.auth.uid : null;
+  if(!uid) throw new HttpsError('unauthenticated', 'Please sign in to open your classroom.');
+  const teachingId = String((request.data || {}).teachingId || '');
+  if(!/^[A-Za-z0-9_-]{1,120}$/.test(teachingId)) throw new HttpsError('invalid-argument', 'That classroom could not be found.');
+  const owner = await callerIsOwner(uid);
+  if(!owner){
+    const enroll = await db.doc('classEnrollments/' + teachingId + '_' + uid).get();
+    if(!enroll.exists || enroll.data().status !== 'confirmed') throw new HttpsError('permission-denied', 'Your classroom access is not active for this teaching.');
+  }
+  const now = Date.now();
+  const [itemsSnap, annSnap, linkSnap] = await Promise.all([
+    db.collection('classroomContent/' + teachingId + '/items').get(),
+    db.collection('classAnnouncements').where('teachingId', '==', teachingId).get(),
+    db.doc('teachingZoomInfo/' + teachingId).get()
+  ]);
+  const items = [];
+  itemsSnap.forEach(d => {
+    const x = d.data();
+    const mode = x.releaseMode || 'immediate';
+    const at = toMillis(x.releaseAt);
+    if(!owner && mode !== 'immediate' && !(at !== null && at <= now)) return;
+    items.push({ id: d.id, kind: x.kind || 'note', title: x.title || '', body: x.body || '', url: x.url || '', ref: x.ref || '',
+      sessionId: x.sessionId || null, publishedAt: x.publishedAt ? new Date(toMillis(x.publishedAt)).toISOString() : null });
+  });
+  const announcements = [];
+  annSnap.forEach(d => {
+    const a = d.data();
+    const at = toMillis(a.publishAt);
+    if(!owner && !(a.status === 'published' && (at === null || at <= now))) return;
+    announcements.push({ id: d.id, teachingId, sessionId: a.sessionId || null, title: a.title || '', body: a.body || '', pinned: !!a.pinned,
+      status: a.status || 'published', publishAt: at ? new Date(at).toISOString() : null });
+  });
+  const z = linkSnap.exists ? linkSnap.data() : {};
+  return { items, announcements, links: { zoomUrl: z.zoomUrl || '', meetingId: z.meetingId || '', passcode: z.passcode || '', sessionLinks: z.sessionLinks || {} } };
+});
+
 // Mirrors productIsPurchasable() in shop-system.js. Draft, Coming Soon
 // and archived products can never be bought; products marked "test
 // only" can only be bought while the functions hold Stripe TEST keys.
