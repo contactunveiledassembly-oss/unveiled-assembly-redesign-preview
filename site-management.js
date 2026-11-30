@@ -116,10 +116,13 @@ const GIVE_DEFAULTS = {
     words: 'People\nCommunity\nOutreach\nResources\nA Greater Work'
   },
   event: {
-    enabled: true, label: 'Community Giving Event', title: 'Autumn Food Drive', date: '', startTime: '', endTime: '',
-    locationEnabled: true, location: 'Location to be announced',
-    details: 'Help us prepare shelf-stable groceries and meal bags for neighbors experiencing homelessness.',
-    button: 'Support The Drive'
+    // No real event is scheduled: the block reads as a general outreach
+    // invitation (links to Connect). Entering a date in Owner Portal →
+    // Website → Give turns it back into a dated event automatically.
+    enabled: true, label: 'Ministry Outreach', title: 'Serve With Us', date: '', startTime: '', endTime: '',
+    locationEnabled: false, location: '',
+    details: 'We gather throughout the year to prepare meals and serve neighbors experiencing homelessness. Connect with us to hear about upcoming outreach and ways to help.',
+    button: 'Connect With Us'
   },
   community: {
     eyebrow: 'A Ministry Of Presence', title: 'Feeding Our Community',
@@ -133,8 +136,10 @@ const GIVE_DEFAULTS = {
   form: { eyebrow: 'Make A Difference', title: 'Give Today', copy: 'Choose an amount and a secure giving method.' },
   closing: { eyebrow: 'Together, We Go Further', title: 'More Than\nA Donation.', copy: 'Every gift can become a meal, a resource, a gathering, or a moment of care. Thank you for helping us serve with consistency and love.' },
   images: {
-    hero: 'assets/give/hero-editorial-v2.jpg', event: 'assets/give/event-handoff-v2.jpg',
-    community: 'assets/give/community-meals-v2.jpg', giving: 'assets/give/giving-panel-v2.jpg'
+    // Event/community/giving panels are typographic (no illustrative
+    // photos). An owner-uploaded real photo replaces a panel's type.
+    hero: '', event: '',
+    community: '', giving: ''
   }
 };
 
@@ -316,12 +321,23 @@ export function initSiteManagement(context){
     const start = giveClock(event.startTime), end = giveClock(event.endTime); setText('giveEventTime', start ? (end ? start + ' – ' + end : start) : 'Time to be announced');
     const locationWrap = document.getElementById('giveEventLocationWrap'); if(locationWrap) locationWrap.hidden = event.locationEnabled === false;
     setText('giveEventLocation', event.location || 'Location to be announced'); setText('giveEventDetails', event.details); setText('giveEventButton', event.button);
+    // Without a real date this is an open invitation: no empty schedule,
+    // and the button leads to Connect instead of the giving form.
+    const isDated = Boolean(event.date);
+    const schedule = document.querySelector('#giveFeaturedEvent .give-event-schedule'); if(schedule) schedule.hidden = !isDated;
+    if(!isDated && locationWrap) locationWrap.hidden = true;
+    const upcoming = document.querySelector('#giveFeaturedEvent .give-upcoming span'); if(upcoming) upcoming.textContent = isDated ? 'Upcoming Event' : 'Get Involved';
+    const number = document.querySelector('#giveFeaturedEvent .give-feature-number'); if(number) number.textContent = isDated ? '01 / Featured Event' : '01 / Outreach';
+    const eventButton = document.getElementById('giveEventButton'); if(eventButton) eventButton.setAttribute('href', isDated ? '#give-today' : 'connect.html');
     setText('giveCommunityEyebrow', giveContent.community.eyebrow); setText('giveCommunityTitle', giveContent.community.title); setText('giveCommunityIntro', giveContent.community.intro);
     giveContent.community.stories.forEach((item, i) => { const word = ['One','Two','Three'][i]; setText('giveStory' + word + 'Title', item.title); setText('giveStory' + word + 'Copy', item.copy); });
     setText('giveFormEyebrow', giveContent.form.eyebrow); setText('giveFormTitle', giveContent.form.title); setText('giveFormCopy', giveContent.form.copy);
     setText('giveClosingEyebrow', giveContent.closing.eyebrow); setLines('giveClosingTitle', giveContent.closing.title); setText('giveClosingCopy', giveContent.closing.copy);
     setBackground('.gv-hero-media', giveContent.images.hero); setBackground('.give-feature-media', giveContent.images.event);
     setBackground('.give-story-image', giveContent.images.community); setBackground('.gv-donate-image', giveContent.images.giving);
+    // A panel only shows its typography when no real photo was uploaded.
+    [['.give-feature-media', giveContent.images.event], ['.give-story-media', giveContent.images.community], ['.gv-donate-image', giveContent.images.giving]]
+      .forEach(([sel, img]) => document.querySelector(sel)?.classList.toggle('give-has-photo', Boolean(img)));
   }
 
   async function loadPageContentDoc(pageId, defaults, merge){
