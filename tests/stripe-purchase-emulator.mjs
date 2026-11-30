@@ -320,6 +320,45 @@ await test('a forged or unsigned event changes nothing', async () => {
   assert.equal((await accessFor(id)).length, 0);
 });
 
+// ---- refund policy edge cases (approved Nov 2026 policy) ----
+await test('policy: full refund during an open dispute, then a win → download stays closed', async () => {
+  const id = await pendingShopOrder(memberB);
+  await webhook('checkout.session.completed', session('shop', id));
+  const dispute = { id: 'dp_test_pol1', object: 'dispute', payment_intent: 'pi_test_' + id, amount: 1800, reason: 'fraudulent' };
+  await webhook('charge.dispute.created', { ...dispute, status: 'needs_response' });
+  assert.equal((await accessFor(id))[0].accessStatus, 'suspended');
+  await webhook('charge.refunded', { id: 'ch_test_pol1', object: 'charge', payment_intent: 'pi_test_' + id, refunded: true, amount_refunded: 1800 });
+  assert.equal((await accessFor(id))[0].accessStatus, 'refunded');
+  await webhook('charge.dispute.closed', { ...dispute, status: 'won' });
+  const a = (await accessFor(id))[0];
+  assert.equal(a.accessStatus, 'refunded', 'a win does not reopen a refunded purchase');
+  const r = await callFn('createDigitalDownloadLink', { accessId: a.id }, memberB.token);
+  assert.equal(r.error, 'FAILED_PRECONDITION'); assert.match(r.message, /refunded/);
+});
+await test('policy: partial refund during an open dispute, then a win → download restored', async () => {
+  const id = await pendingShopOrder(memberB);
+  await webhook('checkout.session.completed', session('shop', id));
+  const dispute = { id: 'dp_test_pol2', object: 'dispute', payment_intent: 'pi_test_' + id, amount: 1800, reason: 'fraudulent' };
+  await webhook('charge.dispute.created', { ...dispute, status: 'needs_response' });
+  await webhook('charge.refunded', { id: 'ch_test_pol2', object: 'charge', payment_intent: 'pi_test_' + id, refunded: false, amount_refunded: 500 });
+  assert.equal((await accessFor(id))[0].accessStatus, 'suspended', 'still paused while the dispute is open');
+  await webhook('charge.dispute.closed', { ...dispute, status: 'won' });
+  const a = (await accessFor(id))[0];
+  assert.equal(a.accessStatus, 'active');
+  assert.ok((await callFn('createDigitalDownloadLink', { accessId: a.id }, memberB.token)).url);
+});
+await test('policy: class fully refunded during a dispute stays closed after a win', async () => {
+  await db.doc('teachingRegistrations/reg-pol').set({ uid: memberA.uid, teachingId: 'class-pol', teachingTitle: 'Policy Class', firstName: 'Member', lastName: 'A', email: memberA.email, status: 'pending_payment', paymentStatus: 'pending', createdAt: new Date() });
+  await webhook('checkout.session.completed', session('teaching', 'reg-pol', { amount_total: 2500 }));
+  const dispute = { id: 'dp_test_polc', object: 'dispute', payment_intent: 'pi_test_reg-pol', amount: 2500, reason: 'fraudulent' };
+  await webhook('charge.dispute.created', { ...dispute, status: 'needs_response' });
+  await webhook('charge.refunded', { id: 'ch_test_polc', object: 'charge', payment_intent: 'pi_test_reg-pol', refunded: true, amount_refunded: 2500 });
+  await webhook('charge.dispute.closed', { ...dispute, status: 'won' });
+  const r = await get('teachingRegistrations/reg-pol');
+  assert.equal(r.status, 'refunded'); assert.equal(r.accessGranted, false);
+  assert.equal(await get('classEnrollments/class-pol_' + memberA.uid), null);
+});
+
 console.log(results.join('\n'));
 console.log('\nTest events sent (local test signatures, never sent to Stripe):\n' + eventLog.join('\n'));
 const failed = results.filter(r => r.startsWith('FAIL')).length;

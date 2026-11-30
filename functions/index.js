@@ -895,7 +895,9 @@ async function markDisputed(dispute, phase){
       const base = { disputeStatus: status, updatedAt: stamp };
       if(status === 'open' && (a.accessStatus === 'active' || a.accessStatus === 'pending_delivery')){
         batch.update(d.ref, { ...base, accessStatus: 'suspended', suspendedReason: 'chargeback', accessBeforeDispute: a.accessStatus, suspendedAt: stamp });
-      } else if(status === 'won' && a.accessStatus === 'suspended' && a.suspendedReason === 'chargeback'){
+      } else if(status === 'won' && a.accessStatus === 'suspended' && a.suspendedReason === 'chargeback' && a.paymentStatus !== 'refunded' && a.refundStatus !== 'refunded'){
+        // Restored only while the purchase is still valid — a full refund
+        // or an owner revoke during the dispute already changed accessStatus.
         batch.update(d.ref, { ...base, accessStatus: a.accessBeforeDispute || 'active', suspendedReason: null, restoredAt: stamp });
       } else if(status === 'lost' && ['suspended', 'active', 'pending_delivery'].includes(a.accessStatus)){
         batch.update(d.ref, { ...base, accessStatus: 'revoked', revokedReason: 'chargeback-lost', suspendedReason: null, revokedAt: stamp });
@@ -913,7 +915,10 @@ async function markDisputed(dispute, phase){
       batch.update(ref, { ...common, ...(record.accessGranted ? { accessGranted: false, accessSuspended: true, accessSuspendedReason: 'chargeback' } : {}) });
       if(e && e.status === 'confirmed') batch.update(enrollRef, { status: 'suspended', suspendedReason: 'chargeback', statusBeforeDispute: e.status, updatedAt: stamp });
     } else if(status === 'won'){
-      batch.update(ref, { ...common, ...(record.accessSuspended ? { accessGranted: true, accessSuspended: false, accessSuspendedReason: null } : {}) });
+      // A win restores access only to a registration that is still valid:
+      // a full refund or cancellation during the dispute stays closed.
+      const stillValid = !['refunded', 'cancelled', 'removed', 'declined'].includes(record.status) && record.paymentStatus !== 'refunded';
+      batch.update(ref, { ...common, ...(record.accessSuspended ? (stillValid ? { accessGranted: true, accessSuspended: false, accessSuspendedReason: null } : { accessSuspended: false, accessSuspendedReason: null }) : {}) });
       if(e && e.status === 'suspended' && e.suspendedReason === 'chargeback') batch.update(enrollRef, { status: e.statusBeforeDispute || 'confirmed', suspendedReason: null, updatedAt: stamp });
     } else if(status === 'lost'){
       batch.update(ref, { ...common, accessGranted: false, accessSuspended: false, accessRevokedReason: 'chargeback-lost' });
