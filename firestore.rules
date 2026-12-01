@@ -426,7 +426,12 @@ service cloud.firestore {
                       (
                         (isSignedIn() && request.resource.data.uid == request.auth.uid &&
                          request.resource.data.status == 'pending' &&
-                         hasNoPaymentFields(request.resource.data))
+                         hasNoPaymentFields(request.resource.data) &&
+                         // A blocked date can't be booked, even from a page
+                         // opened before the owner blocked it. (The owner's
+                         // own manual bookings below may override a block.)
+                         request.resource.data.date is string &&
+                         !exists(/databases/$(database)/documents/blockouts/$(request.resource.data.date)))
                         || isAdmin()
                       );
       allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);

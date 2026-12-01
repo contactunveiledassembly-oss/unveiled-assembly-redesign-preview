@@ -7521,6 +7521,35 @@ function isValidAvailabilityWindow(w){
     hhmmToMinutes(w.startTime) < hhmmToMinutes(w.endTime);
 }
 
+// Re-checked when a visitor submits a booking: the page may have been
+// open since before the owner blocked the date, closed the day or
+// paused booking. Reads the latest saved schedule first. Date-level
+// only (blocked date, blocked range, closed day, paused, past); the
+// specific time is still protected by the slot transaction in
+// createBooking, and the visitor's own hold is not counted against them.
+async function bookingDateClosedReason(dateStr, sessionTypeId){
+  const closed = 'That date is no longer available — please choose another date.';
+  if(DEMO_MODE){
+    try {
+      const read = k => { const v = localStorage.getItem(PREVIEW_STORAGE_KEYS[k]); return v ? JSON.parse(v) : null; };
+      DEMO_BLOCKED_DATES = read('blockedDates') || DEMO_BLOCKED_DATES;
+      BLOCKOUT_RANGES = read('blockoutRanges') || BLOCKOUT_RANGES;
+      AVAILABILITY_OVERRIDES = read('availabilityOverrides') || AVAILABILITY_OVERRIDES;
+      SCHEDULING_SETTINGS = read('schedulingSettings') || SCHEDULING_SETTINGS;
+    } catch (err) { /* keep what the page has */ }
+    if(DEMO_BLOCKED_DATES.includes(dateStr)) return closed;
+  } else {
+    await loadSchedulingConfig();
+    try {
+      if((await getDoc(doc(db, 'blockouts', dateStr))).exists()) return closed;
+    } catch (err) { return 'We could not confirm availability. Please try again.'; }
+  }
+  if(SCHEDULING_SETTINGS.bookingPaused) return 'Booking is temporarily paused — please check back soon.';
+  if(dateStr < ministryNowParts().date) return 'That date has already passed — please choose another.';
+  if(dateInAnyBlockoutRange(dateStr)) return closed;
+  if(sessionTypeId && resolveAvailabilityWindows(dateStr, sessionTypeId).closed) return closed;
+  return '';
+}
 async function computeOpenSlots(dateStr, duration, sessionTypeId){
   if(!dateStr) return { ok: false, reason: 'Choose a date first', kind: 'no-date' };
   if(!sessionTypeId || !SESSION_TYPES[sessionTypeId] || !(Number(duration) > 0)){
@@ -8273,6 +8302,14 @@ bookingForm.addEventListener('submit', async event => {
     return;
   }
   bookingSubmitBtn.disabled = true;
+  bookingStatus.textContent = 'Checking availability…';
+  const dateProblem = await bookingDateClosedReason(dateStr, service);
+  if(dateProblem){
+    bookingStatus.textContent = dateProblem;
+    bookingSubmitBtn.disabled = false;
+    if(typeof loadTimeSlots === 'function') loadTimeSlots();
+    return;
+  }
   bookingStatus.textContent = 'Requesting your session…';
   const clientTimeZone = selectedBookingTimeZone();
   const smsConsent = document.getElementById('bookingAgreeSms').checked;
@@ -12797,7 +12834,14 @@ document.getElementById('blockedDatesList').addEventListener('click', event => {
   });
 
   /* 7 — save / discard, plus a clear "Unsaved changes" signal */
-  $('avlSaveBtn').addEventListener('click', () => { if(schedSaveAllBtn) schedSaveAllBtn.click(); });
+  // Clear the time list the moment Save is pressed: until the saved
+  // result is recalculated, the old times (e.g. on a date just blocked)
+  // must not stay on screen looking bookable.
+  $('avlSaveBtn').addEventListener('click', () => {
+    if(!schedSaveAllBtn) return;
+    if(selected && slotType){ slotSeq++; $('avlSlots').innerHTML = '<div class="avl-slots-empty">Loading available times…</div>'; }
+    schedSaveAllBtn.click();
+  });
   $('avlDiscardBtn').addEventListener('click', () => { if(schedDiscardBtn) schedDiscardBtn.click(); resetRuleEditor(); ovrEditor.hidden = true; $('avlSelectedMsg').textContent = ''; $('avlScheduleMsg').textContent = ''; $('avlAssignMsg').textContent = ''; });
   function renderDirty(){
     const el = $('avlDirtyNote');
