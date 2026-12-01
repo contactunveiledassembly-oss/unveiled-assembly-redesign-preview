@@ -400,6 +400,21 @@ await test('seats: a full refund frees the seat', async () => {
   await webhook('charge.refunded', { id: 'ch_test_seat', object: 'charge', payment_intent: 'pi_test_cap-a', refunded: true, amount_refunded: 2500 });
   assert.equal(await seatCount('cap-1'), 0);
 });
+await test('leaving during a chargeback: a later win does not bring the member back', async () => {
+  await db.doc('teachings/grp-paid').set({ title: 'Paid Group', status: 'registration-open', kind: 'group', isFree: false, price: 25, unlimitedCapacity: false, capacity: 5, date: '2099-01-01', startTime: '19:00' });
+  await db.doc('teachingRegistrations/grp-l').set({ uid: memberA.uid, teachingId: 'grp-paid', teachingTitle: 'Paid Group', teachingKind: 'group', firstName: 'M', lastName: 'X', email: memberA.email, status: 'pending_payment', paymentStatus: 'pending', createdAt: new Date() });
+  await webhook('checkout.session.completed', session('teaching', 'grp-l', { amount_total: 2500 }));
+  assert.equal(await seatCount('grp-paid'), 1);
+  const dispute = { id: 'dp_test_leave', object: 'dispute', payment_intent: 'pi_test_grp-l', amount: 2500, reason: 'fraudulent' };
+  await webhook('charge.dispute.created', { ...dispute, status: 'needs_response' });
+  const left = await callFn('leaveTeaching', { teachingId: 'grp-paid' }, memberA.token);
+  assert.equal(left.status, 'withdrawn'); assert.equal(left.paid, true);
+  await webhook('charge.dispute.closed', { ...dispute, status: 'won' });
+  const r = await get('teachingRegistrations/grp-l');
+  assert.equal(r.status, 'withdrawn'); assert.notEqual(r.accessGranted, true); assert.equal(r.refundRequested, false);
+  assert.equal(await get('classEnrollments/grp-paid_' + memberA.uid), null);
+  assert.equal(await seatCount('grp-paid'), 0);
+});
 
 console.log(results.join('\n'));
 console.log('\nTest events sent (local test signatures, never sent to Stripe):\n' + eventLog.join('\n'));

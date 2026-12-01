@@ -30,7 +30,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-functions.js";
 import { initSiteManagement } from "./site-management.js?v=int-20261130";
-import * as TeachingCore from "./teaching-platform.js?v=tp-20261130";
+import * as TeachingCore from "./teaching-platform.js?v=tp-20261201";
 import { initEventsSystem } from "./events-system.js?v=5";
 import { initOwnerSimulation } from "./owner-simulation.js?v=2";
 // shop-admin.js imports shop-system.js with this same ?v= — keep them
@@ -2763,6 +2763,15 @@ function dialogsHtml(){
     </div>
   </dialog>
 
+  <dialog class="tp-session-dialog tp-leave-dialog" id="leaveTeachingDialog" aria-labelledby="leaveTeachingTitle">
+    <span class="tp-label" id="leaveTeachingKicker">My Classes</span>
+    <h2 id="leaveTeachingTitle">Leave this group?</h2>
+    <p class="tp-note" id="leaveTeachingBody"></p>
+    <p class="tp-note tp-leave-refund" id="leaveTeachingRefund" hidden>Leaving does not issue a refund. To request a refund, contact the ministry separately.</p>
+    <p class="tp-note" id="leaveTeachingStatus" role="status" aria-live="polite"></p>
+    <div class="tp-leave-actions"><button type="button" class="btn" id="leaveTeachingCancel">Stay</button><button type="button" class="btn fill" id="leaveTeachingConfirm">Leave Group</button></div>
+  </dialog>
+
   <dialog class="booking-dialog checkout-dialog" id="teachingRegisterDialog" aria-labelledby="teachingRegisterTitle">
     <button class="booking-close checkout-close" id="closeTeachingRegister" type="button" aria-label="Close registration">×</button>
     <div class="checkout-grid">
@@ -2985,7 +2994,7 @@ function dialogsHtml(){
           </div>
           <p class="admin-hint" id="teachingEditKindHint" style="margin:10px 0 16px">One scheduled teaching with its own registration.</p>
           <div class="booking-grid">
-            <div class="booking-field"><label for="teachingEditMinistry">Ministry or Community <span class="admin-hint">(optional — e.g. Women’s Ministry)</span></label><input id="teachingEditMinistry" type="text" /></div>
+            <div class="booking-field"><label for="teachingEditMinistry">Ministry or Community <span class="admin-hint">(optional — e.g. Women’s Ministry)</span></label><input id="teachingEditMinistry" type="text" list="teachingMinistryOptions" autocomplete="off" /><datalist id="teachingMinistryOptions"></datalist></div>
           </div>
         </div>
 
@@ -6127,7 +6136,7 @@ function saveClassWaitlist(){
 // (the same count the joinTeaching server function enforces). The live
 // site reads the owner/server-maintained `seatsTaken` on the public
 // teaching record; the preview counts its own sample registrations.
-const TEACHING_INACTIVE_REG = ['cancelled', 'declined', 'refunded', 'removed'];
+const TEACHING_INACTIVE_REG = ['cancelled', 'declined', 'refunded', 'removed', 'withdrawn', 'duplicate_payment'];
 function teachingEnrolledCount(t){
   if(!t) return 0;
   if(!DEMO_MODE && typeof t.seatsTaken === 'number') return t.seatsTaken;
@@ -9366,7 +9375,9 @@ function memberClassRowHtml(r){
   const kind = TeachingCore.teachingKind(t);
   const statusClass = accessReady ? 'confirmed' : r.status === 'cancelled' ? 'cancelled' : 'pending';
   const statusLabel = accessReady ? (r.status === 'complimentary' ? 'Complimentary' : kind === 'group' ? 'Member' : 'Confirmed')
-    : r.status === 'cancelled' ? 'Cancelled' : r.status === 'pending_approval' ? 'Awaiting Approval' : 'Pending';
+    : r.status === 'cancelled' ? 'Cancelled' : r.status === 'pending_approval' ? 'Awaiting Approval'
+    : r.status === 'withdrawn' ? (kind === 'group' ? 'Left Group' : 'Withdrawn') : r.status === 'pending_seat' ? 'Paid · Seat Pending' : 'Pending';
+  const canLeave = !ownerPreviewActive && ((kind === 'group' && accessReady) || r.status === 'pending_approval');
   return '<article class="portal-panel member-record-card">' +
     '<div class="member-record-art"' + (art ? ' style="background-image:url(\'' + escapeHtml(art) + '\')"' : '') + '></div><div class="member-record-content">' +
     '<div class="member-record-head">' +
@@ -9377,6 +9388,7 @@ function memberClassRowHtml(r){
     '<p class="member-record-meta"' + (kind !== 'class' ? ' hidden' : '') + '>' + escapeHtml(formatTeachingDate(r.teachingDate)) + ' · ' + escapeHtml(formatTeachingTime(t.startTime, t.timeZone)) + ' · ' + escapeHtml(formatLabel) + '</p>' +
     '<p class="member-record-conf">Confirmation <strong>' + escapeHtml(r.confirmationId || '—') + '</strong></p>' +
     '<div class="member-record-actions">' +
+    (canLeave ? '<button class="portal-secondary" type="button" data-member-leave-teaching="' + escapeHtml(r.teachingId) + '" style="min-height:32px;padding:0 12px;font-size:9px">' + (r.status === 'pending_approval' ? 'Withdraw Request' : 'Leave Group') + '</button>' : '') +
     (accessReady ? '<button class="portal-secondary" type="button" data-member-view-classroom="' + escapeHtml(r.teachingId) + '" style="min-height:32px;padding:0 12px;font-size:9px">Open Classroom</button>' : '<button class="portal-secondary" type="button" data-member-tab-link="receipts" style="min-height:32px;padding:0 12px;font-size:9px">Review Status</button>') +
     '<button class="portal-secondary" type="button" data-member-view-confirmation-class="' + escapeHtml(r.id) + '" style="min-height:32px;padding:0 12px;font-size:9px">View Confirmation</button>' +
     '</div></div>' +
@@ -9392,7 +9404,9 @@ function renderMemberClassesList(){
   // still has sessions; requests and pending registrations show too.
   const nextAt = r => { const t = TEACHINGS[r.teachingId]; if(!t) return Number.MAX_SAFE_INTEGER; const n = TeachingCore.splitSessions(teachingSessionsFor(t), Date.now()).next; return n ? n.startsAt : Number.MAX_SAFE_INTEGER; };
   const isUpcoming = r => { const t = TEACHINGS[r.teachingId]; return t ? !teachingIsPast(t) : (r.teachingDate || '') >= new Date().toISOString().slice(0, 10); };
-  const rows = myTeachingRegistrations().filter(r => !['declined', 'removed'].includes(r.status) && (mode === 'upcoming' ? isUpcoming(r) : !isUpcoming(r)))
+  // Left / withdrawn teachings move to Past so the history stays visible.
+  const rows = myTeachingRegistrations().filter(r => !['declined', 'removed', 'duplicate_payment'].includes(r.status) &&
+      (mode === 'upcoming' ? (r.status !== 'withdrawn' && isUpcoming(r)) : (r.status === 'withdrawn' || !isUpcoming(r))))
     .sort((a, b) => mode === 'upcoming' ? nextAt(a) - nextAt(b) : (b.teachingDate || '').localeCompare(a.teachingDate || ''));
   wrap.innerHTML = rows.length === 0
     ? '<p style="color:var(--stone)">No ' + mode + ' classes yet.</p>'
@@ -13439,6 +13453,68 @@ function renderTeachingRegistrationOrderSummary(){
     discountRow +
     '<div class="checkout-order-total"><span>Total</span><span>' + (pricing.total ? '$' + pricing.total.toFixed(2) : '$0.00') + '</span></div>';
 }
+// ---- Leaving a study group / withdrawing a request (My Classes) ----
+// Production: the leaveTeaching server function (ends access, frees the
+// seat, keeps the record as 'withdrawn', never refunds). Preview: the
+// same outcome on the browser's sample data.
+let leaveTeachingId = null;
+function openLeaveTeaching(teachingId){
+  const r = myTeachingRegistrations().find(x => x.teachingId === teachingId && !TEACHING_INACTIVE_REG.includes(x.status));
+  const t = TEACHINGS[teachingId];
+  if(!r || !t) return;
+  const pending = r.status === 'pending_approval';
+  const group = TeachingCore.teachingKind(t) === 'group';
+  const paid = r.paymentStatus === 'paid' || Number(r.amountPaid) > 0;
+  leaveTeachingId = teachingId;
+  document.getElementById('leaveTeachingTitle').textContent = pending ? 'Withdraw your request?' : group ? 'Leave this group?' : 'Withdraw your registration?';
+  document.getElementById('leaveTeachingBody').textContent = pending
+    ? 'Your request to join ' + (t.title || 'this group') + ' will be withdrawn. You can ask again later.'
+    : 'Leaving ' + (t.title || 'this group') + ' ends your access to its meeting links, announcements and materials. You can rejoin later while the group is open.';
+  document.getElementById('leaveTeachingRefund').hidden = !paid || pending;
+  document.getElementById('leaveTeachingConfirm').textContent = pending ? 'Withdraw Request' : group ? 'Leave Group' : 'Withdraw';
+  document.getElementById('leaveTeachingStatus').textContent = '';
+  document.getElementById('leaveTeachingDialog').showModal();
+}
+async function leaveTeachingFor(teachingId){
+  if(!currentUser) throw new Error('Please sign in.');
+  if(!DEMO_MODE){
+    try { await httpsCallable(getFunctions(fbApp), 'leaveTeaching')({ teachingId }); }
+    catch (err) { throw new Error((err && err.message ? err.message.replace(/^.*?:\s*/, '') : '') || 'Could not complete that. Please try again.'); }
+    delete CLASSROOM_REMOTE_LOADED[teachingId];
+    await Promise.all([loadMemberOwnTeachingRegistrations(), loadMemberOwnEnrollments()]);
+    return;
+  }
+  const r = DEMO_TEACHING_REGISTRATIONS.find(x => x.teachingId === teachingId && x.uid === currentUser.uid && !TEACHING_INACTIVE_REG.includes(x.status));
+  if(!r) throw new Error('You are not registered for this teaching.');
+  const paid = r.paymentStatus === 'paid' || Number(r.amountPaid) > 0;
+  Object.assign(r, { statusBeforeWithdrawal: r.status, status: 'withdrawn', accessGranted: false, withdrawnAt: new Date().toISOString(), withdrawnBy: 'member', refundRequested: false });
+  saveTeachingRegistrationsToStorage();
+  await refreshTeachingSeatCount(teachingId);
+  pushMemberNotification(currentUser.uid, 'registration-status', 'You Left The Group', (r.teachingTitle || 'Your teaching') + (paid ? ' — leaving does not issue a refund. Contact the ministry if you would like to request one.' : ' — your access has ended.'));
+  DEMO_NOTIFICATIONS.unshift({ id: 'n' + (++DEMO_NOTIF_SEQ), read: false, title: 'Member Left', detail: (r.firstName + ' ' + (r.lastName ? r.lastName.charAt(0) + '.' : '')).trim() + ' — ' + (r.teachingTitle || 'Teaching') + '.' });
+  renderOwnerNotifications();
+}
+document.addEventListener('click', event => {
+  const btn = event.target.closest('[data-member-leave-teaching]');
+  if(btn && !ownerPreviewActive) openLeaveTeaching(btn.dataset.memberLeaveTeaching);
+});
+document.getElementById('leaveTeachingCancel').addEventListener('click', () => document.getElementById('leaveTeachingDialog').close());
+document.getElementById('leaveTeachingConfirm').addEventListener('click', async event => {
+  const btn = event.currentTarget;
+  if(!leaveTeachingId) return;
+  btn.disabled = true;
+  document.getElementById('leaveTeachingStatus').textContent = 'Updating…';
+  try {
+    await leaveTeachingFor(leaveTeachingId);
+    document.getElementById('leaveTeachingDialog').close();
+    renderMemberClassesList();
+    if(typeof renderMemberDashboardPanels === 'function') renderMemberDashboardPanels();
+    renderPublicTeachingPages();
+  } catch (err) {
+    document.getElementById('leaveTeachingStatus').textContent = err.message;
+  } finally { btn.disabled = false; }
+});
+
 // Schedule wording for a teaching (class: date + time; series: sessions
 // + next date; group: recurrence + next meeting).
 function teachingScheduleSummary(t){
@@ -13782,14 +13858,18 @@ async function saveTeaching(publicFields, zoomFields, existingId, makeFeatured){
   const id = existingId || ('teaching-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
   if(DEMO_MODE){
     TEACHINGS[id] = { ...(TEACHINGS[id] || demoTeachingDefaults()), ...publicFields, id };
-    if(zoomFields.zoomUrl || zoomFields.meetingId || zoomFields.passcode || Object.keys(zoomFields.sessionLinks || {}).length) DEMO_TEACHING_ZOOM[id] = zoomFields;
+    if(existingId || zoomFields.zoomUrl || zoomFields.meetingId || zoomFields.passcode || Object.keys(zoomFields.sessionLinks || {}).length) DEMO_TEACHING_ZOOM[id] = zoomFields;
     if(makeFeatured) TEACHING_PAGE_SETTINGS.featuredTeachingId = id;
     if(!savePreviewToStorage()) throw new Error('This browser\'s preview storage is full — try smaller images, or use Reset Preview Data.');
     return id;
   }
   await setDoc(doc(db, 'teachings', id), { ...publicFields, updatedAt: serverTimestamp() }, { merge: true });
-  if(zoomFields.zoomUrl || zoomFields.meetingId || zoomFields.passcode || Object.keys(zoomFields.sessionLinks || {}).length){
-    await setDoc(doc(db, 'teachingZoomInfo', id), zoomFields, { merge: true });
+  // Replace (not merge) the private link record: a merge keeps nested
+  // sessionLinks keys, so a link the owner deleted would stay visible to
+  // enrolled members. An existing teaching always gets its record
+  // rewritten, so clearing every link really clears them.
+  if(existingId || zoomFields.zoomUrl || zoomFields.meetingId || zoomFields.passcode || Object.keys(zoomFields.sessionLinks || {}).length){
+    await setDoc(doc(db, 'teachingZoomInfo', id), zoomFields);
   }
   if(makeFeatured){
     await setDoc(doc(db, 'teachingPageSettings', 'global'), { ...TEACHING_PAGE_SETTINGS, featuredTeachingId: id }, { merge: true });
@@ -14430,6 +14510,7 @@ function fillTeachingEditForm(t, zoom){
   const kind = TeachingCore.teachingKind(t || {});
   document.querySelectorAll('#teachingEditKindRow .admin-tab').forEach(b => { const on = b.dataset.teachingKind === kind; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); });
   g('teachingEditMinistry').value = t ? t.ministry || '' : '';
+  document.getElementById('teachingMinistryOptions').innerHTML = [...new Set(Object.values(TEACHINGS).map(x => (x.ministry || '').trim()).filter(Boolean))].sort().map(m => '<option value="' + escapeHtml(m) + '"></option>').join('');
   g('teachingEditArchived').checked = !!(t && t.archived);
   const reg = (t && t.registration) || {};
   g('teachingEditWaitlistEnabled').checked = reg.waitlist !== false;
@@ -14627,7 +14708,8 @@ async function renderTeachingEditMembers(teachingId){
   const buckets = [
     ['Awaiting Approval', rows.filter(r => r.status === 'pending_approval'), r => [['confirmed', 'Approve'], ['declined', 'Decline']]],
     [isGroup ? 'Members' : 'Registered', rows.filter(r => r.status === 'confirmed' || r.status === 'complimentary'), r => [[isGroup ? 'removed' : 'cancelled', isGroup ? 'Remove' : 'Cancel']]],
-    ['Awaiting Payment / Confirmation', rows.filter(r => r.status === 'pending_payment'), r => [['confirmed', 'Confirm'], ['cancelled', 'Cancel']]],
+    ['Awaiting Payment / Confirmation', rows.filter(r => r.status === 'pending_payment' || r.status === 'pending_seat'), r => r.status === 'pending_seat'
+      ? [['confirmed', 'Add Seat & Confirm'], ['cancelled', 'Cancel (refund separately)']] : [['confirmed', 'Confirm'], ['cancelled', 'Cancel']]],
     ['Past', rows.filter(r => TEACHING_INACTIVE_REG.includes(r.status)), r => []]
   ];
   const pending = buckets[0][1].length;
@@ -14872,7 +14954,7 @@ function classRegistrationSource(){
     ? DEMO_TEACHING_REGISTRATIONS
     : OWNER_ALL_REGISTRATIONS_CACHE;
 }
-const CLASS_REG_STATUS_LABELS = { confirmed: 'Confirmed', complimentary: 'Complimentary', pending_payment: 'Pending', cancelled: 'Cancelled', refunded: 'Refunded' , pending_approval: 'Awaiting Approval', declined: 'Declined', removed: 'Removed'};
+const CLASS_REG_STATUS_LABELS = { confirmed: 'Confirmed', complimentary: 'Complimentary', pending_payment: 'Pending', cancelled: 'Cancelled', refunded: 'Refunded' , pending_approval: 'Awaiting Approval', declined: 'Declined', removed: 'Removed', withdrawn: 'Left / Withdrawn', pending_seat: 'Paid · Needs Seat', duplicate_payment: 'Duplicate Payment'};
 const CLASS_REG_ATTENDANCE_LABELS = { attended: 'Attended', 'no-show': 'No Show', 'not-marked': 'Not Marked' };
 function formatRegisteredAt(iso){
   if(!iso) return '—';
@@ -15941,6 +16023,7 @@ function wireTeachingCardTransitions(wrap){
 // local preview (DEMO_MODE), never on the live site.
 const TEACHING_KIND_LABELS = { class: 'Class', series: 'Teaching Series', group: 'Study Group' };
 let teachingDirectoryFilter = 'all';
+let teachingDirectoryMinistry = 'all';
 function teachingSessionsFor(t){
   // Recurring group meetings have no title of their own — they carry the
   // group's name; series sessions fall back to "Session N".
@@ -15959,7 +16042,7 @@ function teachingTypeLine(t){
     const n = teachingSessionsFor(t).filter(x => x.status !== 'cancelled').length;
     return 'Teaching Series' + (n ? ' · ' + n + ' Sessions' : '');
   }
-  return TEACHING_KIND_LABELS[kind] + (t.category ? ' · ' + t.category : '');
+  return TEACHING_KIND_LABELS[kind] + (t.ministry ? ' · ' + t.ministry : t.category ? ' · ' + t.category : '');
 }
 function teachingNextLine(t){
   const kind = TeachingCore.teachingKind(t);
@@ -16016,7 +16099,29 @@ function renderTeachingLibrary(){
     b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on));
   });
   const all = teachingDirectoryOrder(visibleTeachingsList());
-  const items = all.filter(t => teachingDirectoryFilter === 'all' || TeachingCore.teachingKind(t) === teachingDirectoryFilter);
+  // Ministry filters appear only for labels that have published teachings
+  // (owner-managed in Teaching Manager → Overview; nothing is hard-coded).
+  const ministries = [...new Set(all.map(t => (t.ministry || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  if(teachingDirectoryMinistry !== 'all' && !ministries.includes(teachingDirectoryMinistry)) teachingDirectoryMinistry = 'all';
+  let mnav = document.getElementById('teachingMinistryFilters');
+  if(ministries.length){
+    if(!mnav){
+      mnav = document.createElement('nav');
+      mnav.id = 'teachingMinistryFilters'; mnav.className = 'tp-filters tp-ministry-filters'; mnav.setAttribute('aria-label', 'Filter by ministry');
+      nav.insertAdjacentElement('afterend', mnav);
+      mnav.addEventListener('click', event => {
+        const btn = event.target.closest('[data-teaching-ministry]');
+        if(!btn) return;
+        teachingDirectoryMinistry = btn.dataset.teachingMinistry;
+        renderTeachingLibrary();
+      });
+    }
+    mnav.hidden = false;
+    mnav.innerHTML = '<span class="tp-filters-label">Ministry</span>' + [['all', 'All Ministries'], ...ministries.map(m => [m, m])]
+      .map(([k, l]) => '<button type="button" data-teaching-ministry="' + escapeHtml(k) + '" aria-pressed="' + (k === teachingDirectoryMinistry) + '"' + (k === teachingDirectoryMinistry ? ' class="active"' : '') + '>' + escapeHtml(l) + '</button>').join('<span aria-hidden="true">|</span>');
+  } else if(mnav){ mnav.hidden = true; }
+  const items = all.filter(t => (teachingDirectoryFilter === 'all' || TeachingCore.teachingKind(t) === teachingDirectoryFilter) &&
+    (teachingDirectoryMinistry === 'all' || (t.ministry || '').trim() === teachingDirectoryMinistry));
   if(!all.length){
     wrap.innerHTML = '<div class="teaching-library-empty"><h3 class="teaching-display">New Teachings Coming Soon.</h3><p>We\'re preparing something meaningful.</p></div>';
     return;

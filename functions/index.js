@@ -1039,7 +1039,7 @@ async function markDisputed(dispute, phase){
     } else if(status === 'won'){
       // A win restores access only to a registration that is still valid:
       // a full refund or cancellation during the dispute stays closed.
-      const stillValid = !['refunded', 'cancelled', 'removed', 'declined'].includes(record.status) && record.paymentStatus !== 'refunded';
+      const stillValid = !INACTIVE_REGISTRATION.includes(record.status) && record.paymentStatus !== 'refunded';
       batch.update(ref, { ...common, ...(record.accessSuspended ? (stillValid ? { accessGranted: true, accessSuspended: false, accessSuspendedReason: null } : { accessSuspended: false, accessSuspendedReason: null }) : {}) });
       if(e && e.status === 'suspended' && e.suspendedReason === 'chargeback') batch.update(enrollRef, { status: e.statusBeforeDispute || 'confirmed', suspendedReason: null, updatedAt: stamp });
     } else if(status === 'lost'){

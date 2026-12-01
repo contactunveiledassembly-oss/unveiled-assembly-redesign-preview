@@ -109,6 +109,7 @@ ok('member status overrides', () => {
   assert.equal(C.registrationState(open({ kind: 'group' }), { now, memberStatus: 'confirmed' }).label, 'You’re a member');
   assert.equal(C.registrationState(open(), { now, memberStatus: 'pending_approval' }).reason, 'pending-approval');
   assert.equal(C.registrationState(open(), { now, memberStatus: 'waiting' }).reason, 'waitlisted');
+  assert.equal(C.registrationState(open(), { now, memberStatus: 'pending_seat' }).reason, 'pending-seat');
 });
 
 ok('server copy gives the same answers', () => {

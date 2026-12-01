@@ -5781,3 +5781,11 @@ html:not(#_ua) body .tp-wrap .tp-block-title{font-size:var(--text-h4);margin:0 0
   #teachingEditDialog .admin-editor-head{flex-wrap:wrap;row-gap:10px}
   #teachingEditDialog .admin-editor-head-right{flex-wrap:wrap;max-width:100%;min-width:0}
 }
+/* Teaching platform refinements (Dec 2026) */
+.tp-ministry-filters{margin-top:-34px;border-top:0}
+.tp-filters-label{font:400 10px/1.4 var(--font-signature);letter-spacing:.16em;text-transform:uppercase;color:#8a8a8a;margin-right:6px}
+.tp-filters span.tp-filters-label{color:#8a8a8a}
+.tp-leave-dialog h2{margin:8px 0 12px;font:var(--weight-thin,250) 26px/1.2 var(--font-display);text-transform:uppercase;letter-spacing:.02em;color:#fff}
+.tp-leave-dialog .tp-note{margin:0 0 12px}
+.tp-leave-refund{padding:10px 12px;border:1px solid #3a3a3a;color:#d8d8d8 !important}
+.tp-leave-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}

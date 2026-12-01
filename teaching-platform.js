@@ -175,6 +175,7 @@ function registrationState(t, ctx){
   if(ms === 'confirmed' || ms === 'complimentary') return done(group ? 'You’re a member' : 'You’re registered', { reason: 'enrolled' });
   if(ms === 'pending_approval') return done('Membership request pending', { reason: 'pending-approval' });
   if(ms === 'pending_payment') return done('Registration started · payment pending', { reason: 'pending-payment' });
+  if(ms === 'pending_seat') return done('Payment received · seat pending', { reason: 'pending-seat' });
   if(ms === 'waiting' || ms === 'offer-sent') return done('You’re on the waitlist', { reason: 'waitlisted' });
   const status = (t && t.status) || 'draft';
   if(t && t.archived) return done('Archived');
