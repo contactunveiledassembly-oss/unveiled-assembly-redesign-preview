@@ -222,6 +222,8 @@ async function priceTeaching(id, uid){
   // Same owner-configured rules the website shows (deadline, late
   // registration for a series, capacity) — enforced here, not only in
   // the page. A full class can't be paid into; that's the waitlist.
+  const mySeat = await db.doc('classEnrollments/' + reg.teachingId + '_' + uid).get();
+  if(mySeat.exists && mySeat.data().status === 'confirmed') throw new HttpsError('failed-precondition', 'You are already registered for this teaching.');
   const seatState = teachingPolicy.registrationState(teaching, { now: Date.now(), enrolledCount: await confirmedEnrollmentCount(reg.teachingId) });
   if(!seatState.open || seatState.action === 'waitlist') throw new HttpsError('failed-precondition', seatState.reason === 'full' || seatState.action === 'waitlist' ? 'This class is full. Please join the waitlist instead.' : seatState.label + '.');
   const subtotalCents = teaching.isFree ? 0 : dollarsToCents(teaching.price);
@@ -237,6 +239,21 @@ async function confirmedEnrollmentCount(teachingId, tx){
   const snap = tx ? await tx.get(q) : await q.get();
   return snap.size;
 }
+// The public seat count is always recomputed from the actual confirmed
+// enrollments (never incremented blindly), so repeated payment events,
+// refunds, disputes, approvals, removals and withdrawals can't drift it.
+async function recountSeats(teachingId){
+  if(!teachingId) return;
+  try {
+    const n = await confirmedEnrollmentCount(teachingId);
+    await db.doc('teachings/' + teachingId).update({ seatsTaken: n });
+  } catch (err) { logger.warn('seat recount skipped', teachingId, err.message); }
+}
+async function recountSeatsForRecord(ref){
+  const snap = await ref.get();
+  if(snap.exists) await recountSeats(snap.data().teachingId);
+}
+const INACTIVE_REGISTRATION = ['cancelled', 'declined', 'refunded', 'removed', 'withdrawn', 'duplicate_payment'];
 function newTeachingConfirmationId(){ return 'UA-T' + crypto.randomBytes(4).toString('hex').toUpperCase(); }
 
 /* ---------------------------------------------------------------
@@ -270,9 +287,10 @@ exports.joinTeaching = onCall({ cors: ALLOWED_RETURN_ORIGINS }, async request =>
     const policy = teachingPolicy.teachingPolicy(t);
     if(policy.paid) throw new HttpsError('failed-precondition', 'This teaching has a registration fee. Please use the registration form.');
     const mine = await tx.get(db.collection('teachingRegistrations').where('teachingId', '==', teachingId).where('uid', '==', uid));
-    const active = mine.docs.map(d => ({ id: d.id, ...d.data() })).find(r => !['cancelled', 'declined', 'refunded', 'removed'].includes(r.status));
+    const active = mine.docs.map(d => ({ id: d.id, ...d.data() })).find(r => !INACTIVE_REGISTRATION.includes(r.status));
     if(active) return { status: active.status, registrationId: active.id, confirmationId: active.confirmationId || '', existing: true };
-    const state = teachingPolicy.registrationState(t, { now: Date.now(), enrolledCount: await confirmedEnrollmentCount(teachingId, tx) });
+    const seatCount = await confirmedEnrollmentCount(teachingId, tx);
+    const state = teachingPolicy.registrationState(t, { now: Date.now(), enrolledCount: seatCount });
     if(!state.open) throw new HttpsError('failed-precondition', state.label + '.');
     if(state.action === 'waitlist') throw new HttpsError('resource-exhausted', 'This teaching is full. Please join the waitlist.');
     const needsApproval = state.action === 'request';
@@ -291,12 +309,46 @@ exports.joinTeaching = onCall({ cors: ALLOWED_RETURN_ORIGINS }, async request =>
         status: 'confirmed', paymentStatus: 'free', accessSource: 'free-registration',
         enrolledAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
       });
+      tx.update(teachingRef, { seatsTaken: seatCount + 1 });
     }
     memberNotice(tx, uid, needsApproval ? 'membership-requested' : 'registration-confirmed',
       needsApproval ? 'Membership Request Received' : (policy.kind === 'group' ? 'Welcome To The Group' : 'Classroom Access Ready'),
       (t.title || 'Your teaching') + (needsApproval ? ' — the ministry will review your request.' : ' — your classroom is now available.'), 'classes');
     return { status: needsApproval ? 'pending_approval' : 'confirmed', registrationId: regRef.id, confirmationId, existing: false };
   });
+});
+
+/* ---------------------------------------------------------------
+   leaveTeaching — a member leaves a study group (or withdraws a pending
+   membership request / registration). Access to the private classroom
+   ends immediately, the seat is freed, and the registration is kept as
+   'withdrawn' for the owner's records. Leaving never issues a refund:
+   paid members are told to contact the ministry for that.
+   --------------------------------------------------------------- */
+exports.leaveTeaching = onCall({ cors: ALLOWED_RETURN_ORIGINS }, async request => {
+  const uid = request.auth ? request.auth.uid : null;
+  if(!uid) throw new HttpsError('unauthenticated', 'Please sign in.');
+  const teachingId = String((request.data || {}).teachingId || '');
+  if(!/^[A-Za-z0-9_-]{1,120}$/.test(teachingId)) throw new HttpsError('invalid-argument', 'That teaching could not be found.');
+  const result = await db.runTransaction(async tx => {
+    const mine = await tx.get(db.collection('teachingRegistrations').where('teachingId', '==', teachingId).where('uid', '==', uid));
+    const active = mine.docs.find(d => !INACTIVE_REGISTRATION.includes(d.data().status));
+    if(!active) throw new HttpsError('not-found', 'You are not registered for this teaching.');
+    const reg = active.data();
+    const enrollRef = db.doc('classEnrollments/' + teachingId + '_' + uid);
+    const enroll = await tx.get(enrollRef);
+    tx.update(active.ref, {
+      status: 'withdrawn', statusBeforeWithdrawal: reg.status, accessGranted: false,
+      withdrawnAt: FieldValue.serverTimestamp(), withdrawnBy: 'member', refundRequested: false, updatedAt: FieldValue.serverTimestamp()
+    });
+    if(enroll.exists) tx.delete(enrollRef);
+    const paidMember = reg.paymentStatus === 'paid' || Number(reg.amountPaid) > 0;
+    memberNotice(tx, uid, 'registration-status', reg.teachingKind === 'group' ? 'You Left The Group' : 'Registration Withdrawn',
+      (reg.teachingTitle || 'Your teaching') + (paidMember ? ' — leaving does not issue a refund. Contact the ministry if you would like to request one.' : ' — your access has ended.'), 'classes');
+    return { status: 'withdrawn', paid: paidMember };
+  });
+  await recountSeats(teachingId);
+  return result;
 });
 
 /* ---------------------------------------------------------------
@@ -699,19 +751,42 @@ async function markPaid(session){
         (record.confirmationId ? ' Confirmation: ' + record.confirmationId : ''), 'sessions');
     } else if(kind === 'teaching'){
       const stillOpen = record.status === 'pending_payment';
-      tx.update(ref, { ...paid, ...(stillOpen ? { status: 'confirmed', accessGranted: true } : { paymentNeedsReview: true }) });
-      if(stillOpen && record.uid){
+      const enrollRef = record.uid ? db.doc('classEnrollments/' + record.teachingId + '_' + record.uid) : null;
+      const teachingRef = db.doc('teachings/' + record.teachingId);
+      // Reads first (transaction rule): the teaching's capacity, whether
+      // this member already holds a seat, and how many seats are taken.
+      const [tSnap, existingEnroll, seatCount] = stillOpen && enrollRef
+        ? await Promise.all([tx.get(teachingRef), tx.get(enrollRef), confirmedEnrollmentCount(record.teachingId, tx)])
+        : [null, null, 0];
+      const alreadyEnrolled = !!(existingEnroll && existingEnroll.exists && existingEnroll.data().status === 'confirmed');
+      const capacity = tSnap && tSnap.exists ? teachingPolicy.teachingPolicy(tSnap.data()).capacity : null;
+      const overCapacity = stillOpen && enrollRef && !alreadyEnrolled && capacity !== null && seatCount >= capacity;
+      if(!stillOpen || !enrollRef){
+        tx.update(ref, { ...paid, paymentNeedsReview: true });
+        memberNotice(tx, record.uid, 'registration-confirmed', 'Payment Received', (record.teachingTitle || 'Your class') + ' — payment received after cancellation. The ministry will follow up.', 'receipts');
+      } else if(alreadyEnrolled){
+        // A second paid registration for a seat the member already has:
+        // no second seat; flagged so the owner can refund the extra payment.
+        tx.update(ref, { ...paid, status: 'duplicate_payment', accessGranted: false, paymentNeedsReview: true, reviewFlags: FieldValue.arrayUnion('already-enrolled') });
+        memberNotice(tx, record.uid, 'registration-status', 'Payment Received', (record.teachingTitle || 'Your class') + ' — you were already registered. The ministry will review this extra payment.', 'receipts');
+      } else if(overCapacity){
+        // The class filled while this checkout was open. No overbooking:
+        // the payment is kept on record and the owner decides (add a
+        // seat, or refund). No refund is issued automatically.
+        tx.update(ref, { ...paid, status: 'pending_seat', accessGranted: false, paymentNeedsReview: true, reviewFlags: FieldValue.arrayUnion('over-capacity') });
+        memberNotice(tx, record.uid, 'registration-status', 'Payment Received — Class Full', (record.teachingTitle || 'Your class') + ' filled before your payment completed. The ministry will contact you about a seat or a refund.', 'receipts');
+      } else {
+        tx.update(ref, { ...paid, status: 'confirmed', accessGranted: true });
         // Same enrollment record the owner's manual confirm writes —
         // this is what actually unlocks the private classroom.
-        tx.set(db.doc('classEnrollments/' + record.teachingId + '_' + record.uid), {
+        tx.set(enrollRef, {
           memberUid: record.uid, teachingId: record.teachingId, registrationId: id,
           confirmationId: record.confirmationId || '', status: 'confirmed', paymentStatus: 'paid',
           accessSource: 'stripe-payment', enrolledAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
         });
+        if(tSnap && tSnap.exists) tx.update(teachingRef, { seatsTaken: seatCount + 1 });
+        memberNotice(tx, record.uid, 'registration-confirmed', 'Classroom Access Ready', (record.teachingTitle || 'Your class') + ' — payment received, your classroom is now available.', 'classes');
       }
-      memberNotice(tx, record.uid, 'registration-confirmed', stillOpen ? 'Classroom Access Ready' : 'Payment Received',
-        (record.teachingTitle || 'Your class') + (stillOpen ? ' — payment received, your classroom is now available.' : ' — payment received after cancellation. The ministry will follow up.'),
-        stillOpen ? 'classes' : 'receipts');
     } else if(kind === 'shop'){
       const shipping = session.shipping_details || (session.collected_information && session.collected_information.shipping_details) || null;
       const email = (session.customer_details && session.customer_details.email) || record.email || null;
@@ -905,6 +980,7 @@ async function markRefunded(charge){
     }
   });
   if(kind === 'shop') await applyDigitalRefund(id, full);
+  if(kind === 'teaching' && full) await recountSeatsForRecord(ref);
   logger.info('refund recorded', kind, id, full ? 'full' : 'partial');
 }
 
@@ -973,6 +1049,7 @@ async function markDisputed(dispute, phase){
       batch.update(ref, common);
     }
     await batch.commit();
+    await recountSeats(record.teachingId);
   } else {
     await ref.update(common);
   }

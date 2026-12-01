@@ -233,6 +233,55 @@ await test('member questions: enrolled member can ask; only they and the owner c
   assert.equal(await fsReq('POST', 'classQuestions', c.token, fields({ teachingId: 'free-class', uid: c.uid, question: 'x', status: 'pending' })), 403);
 });
 
+// ---- seat counts, leaving a group, rejoining ----
+const seats = async id => (await db.doc('teachings/' + id).get()).data().seatsTaken;
+await test('public seat count follows free joins', async () => {
+  await teaching('count-group', { kind: 'group', recurrence: { frequency: 'weekly', startDate: day(-7), startTime: '19:00' }, unlimitedCapacity: false, capacity: 5 });
+  await join(a, 'count-group'); await join(b, 'count-group');
+  assert.equal(await seats('count-group'), 2);
+});
+await test('leaving a group: access ends, seat freed, history kept, no refund', async () => {
+  const r = await callFn('leaveTeaching', { teachingId: 'count-group' }, b.token);
+  assert.equal(r.status, 'withdrawn'); assert.equal(r.paid, false);
+  assert.equal(await enrolled('count-group', b.uid), false);
+  assert.equal(await seats('count-group'), 1);
+  const regs = await db.collection('teachingRegistrations').where('teachingId', '==', 'count-group').where('uid', '==', b.uid).get();
+  const reg = regs.docs[0].data();
+  assert.equal(reg.status, 'withdrawn'); assert.equal(reg.statusBeforeWithdrawal, 'confirmed'); assert.equal(reg.refundRequested, false);
+});
+await test('a member who left can rejoin', async () => {
+  assert.equal((await join(b, 'count-group')).status, 'confirmed');
+  assert.equal(await seats('count-group'), 2);
+});
+await test('withdrawing a pending membership request', async () => {
+  await teaching('approval-2', { kind: 'group', recurrence: { frequency: 'weekly', startDate: day(-7), startTime: '19:00' }, registration: { approval: 'approval' } });
+  assert.equal((await join(c, 'approval-2')).status, 'pending_approval');
+  assert.equal((await callFn('leaveTeaching', { teachingId: 'approval-2' }, c.token)).status, 'withdrawn');
+});
+await test('leaving: non-members and signed-out visitors are refused', async () => {
+  assert.equal((await callFn('leaveTeaching', { teachingId: 'count-group' }, c.token)).error, 'NOT_FOUND');
+  assert.equal((await callFn('leaveTeaching', { teachingId: 'count-group' })).error, 'UNAUTHENTICATED');
+});
+await test('paid member leaving is told it is not a refund', async () => {
+  await teaching('paid-group', { kind: 'group', recurrence: { frequency: 'weekly', startDate: day(-7), startTime: '19:00' }, isFree: false, price: 10 });
+  const reg = db.collection('teachingRegistrations').doc();
+  await reg.set({ teachingId: 'paid-group', uid: c.uid, firstName: 'C', lastName: 'M', email: c.email, status: 'confirmed', paymentStatus: 'paid', amountPaid: 10, teachingKind: 'group', teachingTitle: 'Paid Group' });
+  await db.doc('classEnrollments/paid-group_' + c.uid).set({ memberUid: c.uid, teachingId: 'paid-group', status: 'confirmed' });
+  const r = await callFn('leaveTeaching', { teachingId: 'paid-group' }, c.token);
+  assert.equal(r.paid, true);
+  const n = await db.collection('memberNotifications').where('uid', '==', c.uid).get();
+  assert.ok(n.docs.some(d => /does not issue a refund/.test(d.data().detail)));
+  assert.equal((await reg.get()).data().paymentStatus, 'paid', 'payment record untouched');
+});
+await test('paid checkout refuses someone already registered', async () => {
+  await teaching('paid-dupe', { kind: 'class', date: day(10), isFree: false, price: 25 });
+  await db.doc('classEnrollments/paid-dupe_member-b').set({ memberUid: b.uid, teachingId: 'paid-dupe', status: 'confirmed' });
+  const reg = db.collection('teachingRegistrations').doc();
+  await reg.set({ teachingId: 'paid-dupe', uid: b.uid, firstName: 'B', lastName: 'M', email: b.email, status: 'pending_payment' });
+  const r = await callFn('createCheckoutSession', { kind: 'teaching', id: reg.id, returnUrl: RETURN }, b.token);
+  assert.match(r.message, /already registered/);
+});
+
 console.log(results.join('\n'));
 const failed = results.filter(r => r.startsWith('FAIL')).length;
 console.log((results.length - failed) + '/' + results.length + ' passed');

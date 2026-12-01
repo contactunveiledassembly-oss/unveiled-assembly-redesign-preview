@@ -359,6 +359,48 @@ await test('policy: class fully refunded during a dispute stays closed after a w
   assert.equal(await get('classEnrollments/class-pol_' + memberA.uid), null);
 });
 
+// ---- paid seats: capacity, repeats, duplicates, refunds, disputes ----
+const seatCount = async id => (await get('teachings/' + id)).seatsTaken;
+await db.doc('teachings/cap-1').set({ title: 'One Seat Class', status: 'registration-open', kind: 'class', date: '2099-01-01', startTime: '19:00', isFree: false, price: 25, unlimitedCapacity: false, capacity: 1 });
+const paidReg = async (id, member) => db.doc('teachingRegistrations/' + id).set({ uid: member.uid, teachingId: 'cap-1', teachingTitle: 'One Seat Class', firstName: 'M', lastName: 'X', email: member.email, status: 'pending_payment', paymentStatus: 'pending', createdAt: new Date() });
+await test('seats: a paid registration takes the seat and updates the public count', async () => {
+  await paidReg('cap-a', memberA);
+  await webhook('checkout.session.completed', session('teaching', 'cap-a', { amount_total: 2500 }));
+  assert.equal((await get('teachingRegistrations/cap-a')).status, 'confirmed');
+  assert.equal(await seatCount('cap-1'), 1);
+});
+await test('seats: the same payment notification twice counts once', async () => {
+  await webhook('checkout.session.completed', session('teaching', 'cap-a', { amount_total: 2500 }));
+  assert.equal(await seatCount('cap-1'), 1);
+  assert.notEqual((await get('teachingRegistrations/cap-a')).paymentNeedsReview, true);
+});
+await test('seats: a second payment for the last seat is not overbooked (held for the owner)', async () => {
+  await paidReg('cap-b', memberB);
+  await webhook('checkout.session.completed', session('teaching', 'cap-b', { amount_total: 2500, metadata: { kind: 'teaching', id: 'cap-b', uid: 'member-b' } }));
+  const r = await get('teachingRegistrations/cap-b');
+  assert.equal(r.status, 'pending_seat'); assert.equal(r.paymentStatus, 'paid'); assert.equal(r.paymentNeedsReview, true); assert.ok(r.reviewFlags.includes('over-capacity'));
+  assert.equal(await get('classEnrollments/cap-1_' + memberB.uid), null);
+  assert.equal(await seatCount('cap-1'), 1);
+});
+await test('seats: a second paid registration by someone already enrolled is flagged, not double-counted', async () => {
+  await paidReg('cap-a2', memberA);
+  await webhook('checkout.session.completed', session('teaching', 'cap-a2', { amount_total: 2500 }));
+  const r = await get('teachingRegistrations/cap-a2');
+  assert.equal(r.status, 'duplicate_payment'); assert.ok(r.reviewFlags.includes('already-enrolled'));
+  assert.equal(await seatCount('cap-1'), 1);
+});
+await test('seats: a dispute frees the seat while open; a win takes it back', async () => {
+  const dispute = { id: 'dp_test_seat', object: 'dispute', payment_intent: 'pi_test_cap-a', amount: 2500, reason: 'fraudulent' };
+  await webhook('charge.dispute.created', { ...dispute, status: 'needs_response' });
+  assert.equal(await seatCount('cap-1'), 0);
+  await webhook('charge.dispute.closed', { ...dispute, status: 'won' });
+  assert.equal(await seatCount('cap-1'), 1);
+});
+await test('seats: a full refund frees the seat', async () => {
+  await webhook('charge.refunded', { id: 'ch_test_seat', object: 'charge', payment_intent: 'pi_test_cap-a', refunded: true, amount_refunded: 2500 });
+  assert.equal(await seatCount('cap-1'), 0);
+});
+
 console.log(results.join('\n'));
 console.log('\nTest events sent (local test signatures, never sent to Stripe):\n' + eventLog.join('\n'));
 const failed = results.filter(r => r.startsWith('FAIL')).length;
