@@ -13,7 +13,7 @@
   <!-- Shared site system: real nav, account portal, booking flow, and footer. -->
   <link rel="stylesheet" href="styles.css?v=tp-20261201">
   <!-- Approved Our Story presentation, scoped to the story page. -->
-  <link rel="stylesheet" href="assets/story-v5/story-v5.css?v=4">
+  <link rel="stylesheet" href="assets/story-v5/story-v5.css?v=5">
 </head>
 <body data-page="story">
   <div class="grain" aria-hidden="true"></div>
@@ -136,6 +136,63 @@
       }
     }), { threshold: .12 });
     document.querySelectorAll('.v5-reveal').forEach(element => reduceMotion ? element.classList.add('is-visible') : revealObserver.observe(element));
+
+    // "Read the full testimony": open and close smoothly instead of
+    // snapping. The text panel stays exactly where it is (on wide screens
+    // it sits centred beside the photo, so it would otherwise jump up).
+    // Visitors who ask for reduced motion keep the instant open/close.
+    (function(){
+      const details = document.querySelector('.v5-details');
+      if (!details || reduceMotion || !details.animate) return;
+      const summary = details.querySelector('summary');
+      const body = details.querySelector(':scope > div');
+      const copy = details.closest('.v5-testimony__copy');
+      const photo = document.querySelector('.v5-testimony__image');
+      const twoColumns = matchMedia('(min-width:761px)');
+      const ease = 'cubic-bezier(.2,.7,.2,1)';
+      let anim = null;
+      function pinPanel(){
+        if (!copy || !photo || !twoColumns.matches || copy.style.alignSelf) return;
+        const offset = copy.getBoundingClientRect().top - photo.getBoundingClientRect().top;
+        copy.style.alignSelf = 'start';
+        copy.style.marginTop = Math.max(0, Math.round(offset)) + 'px';
+      }
+      function releasePanel(){ if (copy) { copy.style.alignSelf = ''; copy.style.marginTop = ''; } }
+      const now = () => { const cs = getComputedStyle(body); return { height: cs.height, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: Number(cs.opacity) }; };
+      function frames(open, from){
+        const cs = getComputedStyle(body);
+        const full = { height: body.scrollHeight + 'px', paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 };
+        const shut = { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 };
+        return open ? [from || shut, full] : [from || full, shut];
+      }
+      summary.addEventListener('click', event => {
+        event.preventDefault();
+        const opening = !details.open || details.classList.contains('is-closing');
+        const from = anim ? now() : null;   // clicked again mid-way: reverse from here
+        if (anim) { anim.cancel(); anim = null; }
+        details.classList.add('is-animating');
+        if (opening) {
+          pinPanel();
+          details.classList.remove('is-closing');
+          details.open = true;
+          const kf = frames(true, from);
+          anim = body.animate(kf, { duration: Math.min(700, 320 + body.scrollHeight * 0.2), easing: ease });
+        } else {
+          details.classList.add('is-closing');
+          const kf = frames(false, from);
+          anim = body.animate(kf, { duration: Math.min(560, 260 + body.scrollHeight * 0.15), easing: ease });
+        }
+        const thisAnim = anim;
+        anim.onfinish = () => {
+          if (anim !== thisAnim) return;
+          if (details.classList.contains('is-closing')) { details.open = false; details.classList.remove('is-closing'); releasePanel(); }
+          details.classList.remove('is-animating');
+          anim = null;
+        };
+      });
+      // Opened another way (e.g. the browser's Find): keep the panel steady from then on.
+      details.addEventListener('toggle', () => { if (!details.open && !anim) releasePanel(); });
+    })();
   </script>
 </body>
 </html>
