@@ -303,3 +303,23 @@ body[data-page="story"] .nav,body[data-page="story"] .nav.scrolled { border-bott
   .v5-next nav { grid-template-columns:1fr; }
   .v5-next a { min-height:170px; }
 }
+
+/* Founder testimony: smooth "Read the full testimony" (Dec 2026).
+   The photo used to stretch to the full height of the opened text (a
+   big zoom/re-crop). It now keeps its own size, and on larger screens
+   stays beside the text while you read. Opening and closing are
+   animated by the small script in story.html. */
+@media (min-width:761px) {
+  /* Same size and crop as before (the photo at its natural shape, at
+     least 600px tall), just no longer stretched by the opened text. */
+  .v5-testimony__image { align-self:start; }
+  .v5-testimony__image img { height:auto; min-height:600px; }
+}
+@media (min-width:761px) and (min-height:820px) {
+  /* overflow:clip still trims the section's edges like overflow:hidden,
+     but lets the photo stay beside the text while you read. */
+  .v5-testimony { overflow:hidden; overflow:clip; }
+  .v5-testimony__image { position:sticky; top:104px; }
+}
+.v5-details > div { overflow:hidden; }
+.v5-details.is-animating > div { will-change:height,opacity; }
