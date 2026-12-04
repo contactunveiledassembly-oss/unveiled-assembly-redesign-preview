@@ -3997,10 +3997,10 @@ let TEACHING_PAGE_SETTINGS = {
 // collection renders the intentional "coming soon" states instead.
 // Preview-only (DEMO_MODE) samples for the teaching platform: one
 // series in progress, one not yet started, and a recurring study group
-// with a cancelled and a rescheduled meeting. Never reaches the live site
-// (production starts with TEACHINGS = {} and reads published records).
+// with a cancelled and a rescheduled meeting. On the live site they are
+// shown as display-only placeholders until the first real class is
+// published (owner request, Dec 4 2026).
 (function addTeachingPlatformSamples(){
-  if(!DEMO_MODE) return;
   const rel = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   Object.assign(DEMO_TEACHINGS['demo-foundations'], {
     kind: 'series', status: 'registration-open', date: rel(-14), registration: { lateJoin: true },
@@ -4277,14 +4277,14 @@ async function loadTeachingPageConfig(){
     const snap = await getDocs(teachingsQuery);
     const map = {};
     snap.forEach(d => { map[d.id] = { id: d.id, ...d.data() }; });
-    // The live site shows only published teaching records (Nov 2026
-    // owner direction: no fictional classes presented as real offerings).
-    // Until the first one is published the directory shows its "New
-    // Teachings Coming Soon" state. Sample classes stay in the local
-    // preview (DEMO_MODE) only.
-    TEACHINGS = map;
+    // Real classes always win. Until the first one is published, the live
+    // site shows the sample classes as placeholders (owner request, Dec 4
+    // 2026). They can't be joined (teachingRegistrationStateFor) and stay
+    // out of Teaching Manager (teachingsForTab).
+    TEACHINGS = Object.values(map).some(teachingIsPublic) ? map : { ...DEMO_TEACHINGS, ...map };
   } catch (err) {
     console.warn('[teachings] could not load teachings', err);
+    if(!Object.keys(TEACHINGS).length) TEACHINGS = { ...DEMO_TEACHINGS };
   }
 }
 let teachingPageConfigLoad = Promise.resolve();
@@ -4355,14 +4355,16 @@ function featuredTeaching(){
   const id = TEACHING_PAGE_SETTINGS.featuredTeachingId;
   return (id && teachingIsPublic(TEACHINGS[id])) ? TEACHINGS[id] : automaticFeaturedTeaching();
 }
+function teachingIsLivePlaceholder(t){ return !DEMO_MODE && !!t && SAMPLE_TEACHING_IDS.has(t.id); }
 function teachingStatusButtonLabel(t){
+  if(teachingIsLivePlaceholder(t)) return 'REGISTRATION OPENS SOON';
   if(t.status === 'completed') return 'CLASS COMPLETED';
   if(t.status === 'cancelled') return 'CANCELLED';
   if(t.status === 'sold-out' || classIsFull(t)) return 'JOIN WAITLIST';
   return 'REGISTER NOW';
 }
 function teachingStatusButtonDisabled(t){
-  return t.status === 'completed' || t.status === 'cancelled';
+  return teachingIsLivePlaceholder(t) || t.status === 'completed' || t.status === 'cancelled';
 }
 function formatTeachingDate(dateStr){
   try {
@@ -6154,6 +6156,7 @@ function viewerTeachingStatus(teachingId){
   return ws === 'waiting' || ws === 'offer-sent' ? ws : null;
 }
 function teachingRegistrationStateFor(t){
+  if(teachingIsLivePlaceholder(t)) return { open: false, action: null, label: 'Sample Class · Registration Opens Soon', reason: 'placeholder' };
   return TeachingCore.registrationState(t, { now: Date.now(), enrolledCount: teachingEnrolledCount(t), memberStatus: viewerTeachingStatus(t.id) });
 }
 // Owner-side: keep the public seat count in step after any membership
@@ -15644,7 +15647,7 @@ document.getElementById('classRegRecentList')?.addEventListener('click', event =
 let teachingMgrActiveTab = 'upcoming';
 
 function teachingsForTab(tab){
-  const all = Object.values(TEACHINGS);
+  const all = Object.values(TEACHINGS).filter(t => !teachingIsLivePlaceholder(t));
   if(tab === 'drafts') return all.filter(t => t.status === 'draft');
   if(tab === 'cancelled') return all.filter(t => t.status === 'cancelled');
   if(tab === 'completed') return all.filter(t => t.status === 'completed' || (teachingIsPast(t) && t.status !== 'cancelled' && t.status !== 'draft'));
