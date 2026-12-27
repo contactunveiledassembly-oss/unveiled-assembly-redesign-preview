@@ -1,3 +1,4 @@
+import { initGatherManagement } from "./gather-system.js?v=20261226-1";
 const ONE_ON_ONE_DEFAULTS = {
   hero: {
     eyebrow: 'Personal Ministry', title: 'One\nOn One',
@@ -155,6 +156,7 @@ function htmlLines(value, escapeHtml){ return String(value || '').split('\n').ma
 export function initSiteManagement(context){
   const { DEMO_MODE, db, firestore, escapeHtml, getBookingSubtotal, getTeachingSubtotal, rerenderBookingSummary, rerenderTeachingSummary, policyCardHtml, openEventsEditor, PAGE_VISIBILITY, savePageVisibility, applyPageVisibility } = context;
   const { doc, setDoc, getDoc, collection, getDocs, updateDoc, deleteDoc, serverTimestamp, runTransaction } = firestore;
+  const gatherManagement = initGatherManagement({DEMO_MODE, db, firestore});
   const PAGE_STORAGE_KEYS = { 'one-on-one': 'uaOneOnOnePageContent', home: 'uaHomePageContent', beliefs: 'uaBeliefsPageContent', give: 'uaGivePageContent' };
   const DISCOUNT_STORAGE_KEY = 'uaDiscountCodes';
   let pageContent = clone(ONE_ON_ONE_DEFAULTS);
@@ -636,7 +638,7 @@ export function initSiteManagement(context){
     { name: 'Beliefs', key: 'beliefs', visKey: 'beliefs', html: beliefsEditorHtml, populate: populateBeliefsEditor, previewUrl: 'beliefs.html' },
     { name: 'Give', key: 'give', visKey: 'give', html: giveEditorHtml, populate: populateGiveEditor, previewUrl: 'give.html' },
     { name: 'Teaching Page', key: null, visKey: 'teachings', previewUrl: 'teachings.html' }, { name: 'Prayer Page', key: null, visKey: 'prayer', previewUrl: 'prayer.html' }, { name: 'Our Story', key: null, visKey: 'story', previewUrl: 'story.html' },
-    { name: 'Gather', key: null, visKey: 'gather', previewUrl: 'gather.html' }, { name: 'Connect', key: null, visKey: 'connect', previewUrl: 'connect.html' },
+    { name: 'Gather', key: 'gather', visKey: 'gather', html: gatherManagement.html, populate: gatherManagement.populate, previewUrl: 'gather.html' }, { name: 'Connect', key: null, visKey: 'connect', previewUrl: 'connect.html' },
     { name: 'Shop', key: null, visKey: 'shop', previewUrl: 'shop/' }, { name: 'Navigation', key: null }, { name: 'Footer', key: null }
   ];
   // Owner-facing "is this page on or off" switch — independent of whether
@@ -679,7 +681,7 @@ export function initSiteManagement(context){
         (page.previewUrl ? '<a class="admin-btn-ghost" href="' + SITE_BASE + page.previewUrl + '" target="_blank" rel="noopener" style="flex:0 0 auto">View Page ↗</a>' : '') +
         '</div>';
     }).join('');
-    editor.innerHTML = '<div class="site-editor-welcome"><strong>Choose an editable page.</strong><p>Home, One-on-One, Events, Beliefs, and Give are ready to edit. Other pages stay protected until their editors are approved. The switch next to each page turns it on or off for visitors — off shows "Coming Soon" instead of the real page. Use "View Page" to open it and see the change for yourself.</p></div>';
+    editor.innerHTML = '<div class="site-editor-welcome"><strong>Choose an editable page.</strong><p>Home, One-on-One, Events, Beliefs, Give, and Gather are ready to edit. Other pages stay protected until their editors are approved. The switch next to each page turns it on or off for visitors — off shows "Coming Soon" instead of the real page. Use "View Page" to open it and see the change for yourself.</p></div>';
   }
   document.getElementById('ownerSiteMasterToggle')?.addEventListener('change', async event => {
     const toggle = event.target.closest('[data-site-master-visibility]');
