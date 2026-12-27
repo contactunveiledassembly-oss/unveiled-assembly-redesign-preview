@@ -67,6 +67,16 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
 #gatherRoot .gather-info{margin-top:48px}
 }
 @media(prefers-reduced-motion:reduce){#gatherRoot *{transition:none!important}}
+
+#gatherRoot .gather-slide--flyer{background:#080808}
+#gatherRoot .gather-slide--flyer > img{object-fit:contain;filter:none;transition:none}
+#gatherRoot .gather-slide--flyer:hover > img{transform:none}
+#gatherRoot .gather-slide--flyer::after{display:none}
+#gatherRoot .gather-slide--color > img{filter:none}
+#gatherRoot .flyer-title{white-space:pre-line;overflow-wrap:anywhere}
+#gatherRoot .gather-empty{display:grid;place-items:center;aspect-ratio:16/9;border:1px solid #303030;color:#ccc;text-align:center;padding:35px}
+#gatherRoot [hidden]{display:none!important}
+#gatherRoot .gather-dots{flex-wrap:wrap;justify-content:center}
 </style>
 </head>
 <body data-page="gather">
@@ -111,7 +121,8 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
       <button class="gather-arrow gather-prev" type="button" aria-label="Previous announcement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="gather-arrow gather-next" type="button" aria-label="Next announcement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
-    <div class="gather-controls">
+    <div class="gather-empty" id="gatherEmpty" hidden>New announcements will appear here.</div>
+    <div class="gather-controls" id="gatherControls">
       <div class="gather-dots" id="gatherDots" aria-label="Select an announcement"></div>
       <button type="button" id="gatherAutoplay" class="gather-autoplay" aria-label="Pause slideshow">Ⅱ</button>
     </div>
@@ -123,80 +134,93 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
     </div>
   </main>
   <script>
-  (() => {
-    const track = document.getElementById('gatherTrack');
-    const carousel = document.getElementById('gatherCarousel');
-    const slides = Array.from(track.querySelectorAll('.gather-slide'));
-    const dots = document.getElementById('gatherDots');
-    const caption = document.getElementById('gatherCaption');
-    const play = document.getElementById('gatherAutoplay');
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    let active = 0, intended = 0, paused = motion.matches, hovering = false, focusWithin = false, timer, raf, scrollEnd;
-    const buttons = slides.map((slide, index) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'gather-dot';
-      button.setAttribute('aria-label', 'Show announcement ' + (index + 1));
-      button.addEventListener('click', () => go(index));
-      dots.append(button);
-      slide.setAttribute('aria-roledescription', 'slide');
-      return button;
+(() => {
+  const root=document.getElementById('gatherRoot');
+  const track=document.getElementById('gatherTrack');
+  const carousel=document.getElementById('gatherCarousel');
+  const dots=document.getElementById('gatherDots');
+  const caption=document.getElementById('gatherCaption');
+  const play=document.getElementById('gatherAutoplay');
+  const controls=document.getElementById('gatherControls');
+  const empty=document.getElementById('gatherEmpty');
+  const prev=carousel.querySelector('.gather-prev'),next=carousel.querySelector('.gather-next');
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  let slides=[],buttons=[],active=0,intended=0,paused=motion.matches,seconds=8,hovering=false,focusWithin=false,timer,raf,scrollEnd;
+  const el=(tag,className,value)=>{const node=document.createElement(tag);if(className)node.className=className;if(value!==undefined)node.textContent=value;return node;};
+  function buildSlide(s){
+    const slide=el(s.href?'a':'div','gather-slide gather-slide--'+(s.mode==='flyer'?'flyer':'overlay')+(s.color==='color'?' gather-slide--color':''));
+    if(s.href)slide.href=s.href;
+    slide.dataset.action=s.action||'';
+    slide.setAttribute('aria-label',s.title.replace(/\n/g,' ')+(s.href&&s.action?': '+s.action:''));
+    if(s.image){const img=el('img');img.src=s.image;img.alt=s.mode==='flyer'?s.title.replace(/\n/g,' '):'';img.decoding='async';slide.append(img);}
+    if(s.mode!=='flyer'||!s.image){
+      const copy=el('div','flyer-copy'),main=el('div'),bottom=el('div','flyer-bottom');
+      main.append(el('strong','flyer-title',s.title),el('span','flyer-detail',s.detail));
+      const logo=el('img','flyer-logo');logo.src='assets/ua-logo-tight.png';logo.alt='';
+      bottom.append(el('span','flyer-brand','The Unveiled Assembly'),logo);
+      copy.append(el('span','flyer-label',s.label),main,bottom);slide.append(copy);
+    }
+    return slide;
+  }
+  function render(index){
+    if(!slides.length)return;
+    active=index;
+    slides.forEach((slide,i)=>{
+      slide.tabIndex=i===index&&slide.hasAttribute('href')?0:-1;
+      if(i===index)slide.removeAttribute('aria-hidden');else slide.setAttribute('aria-hidden','true');
+      buttons[i].setAttribute('aria-current',i===index?'true':'false');
     });
-    function render(index) {
-      active = index;
-      slides.forEach((slide, i) => {
-        slide.tabIndex = i === index ? 0 : -1;
-        if(i === index) slide.removeAttribute('aria-hidden');
-        else slide.setAttribute('aria-hidden', 'true');
-        buttons[i].setAttribute('aria-current', i === index ? 'true' : 'false');
-      });
-      caption.href = slides[index].getAttribute('href');
-      caption.textContent = slides[index].dataset.action + ' ↗';
-    }
-    function updatePlay() {
-      play.textContent = paused ? '▶' : 'Ⅱ';
-      play.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
-    }
-    function resetTimer() {
-      clearTimeout(timer);
-      if (!paused && !hovering && !focusWithin && !document.hidden) timer = setTimeout(() => go(active + 1), 8000);
-    }
-    function go(number) {
-      const next = (number + slides.length) % slides.length;
-      const wraps = number < 0 || number >= slides.length;
-      intended = next;
-      track.scrollTo({left: next * track.clientWidth, behavior: motion.matches || wraps ? 'auto' : 'smooth'});
-      resetTimer();
-    }
-    track.addEventListener('scroll', () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const i = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / track.clientWidth)));
-        if (i !== active) render(i);
-      });
-      clearTimeout(scrollEnd);
-      scrollEnd = setTimeout(() => { intended = active; resetTimer(); }, 200);
-    }, {passive:true});
-    carousel.querySelector('.gather-prev').addEventListener('click', () => go(intended - 1));
-    carousel.querySelector('.gather-next').addEventListener('click', () => go(intended + 1));
-    play.addEventListener('click', () => { paused = !paused; updatePlay(); resetTimer(); });
-    carousel.addEventListener('keydown', event => {
-      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-        event.preventDefault(); go(intended + (event.key === 'ArrowRight' ? 1 : -1));
-      }
-    });
-    carousel.addEventListener('pointerenter', event => { if(event.pointerType === 'mouse'){ hovering = true; resetTimer(); }});
-    carousel.addEventListener('pointerleave', () => { hovering = false; resetTimer(); });
-    document.getElementById('gatherRoot').addEventListener('focusin', () => { focusWithin = true; resetTimer(); });
-    document.getElementById('gatherRoot').addEventListener('focusout', event => {
-      if (!document.getElementById('gatherRoot').contains(event.relatedTarget)) { focusWithin = false; resetTimer(); }
-    });
-    document.addEventListener('visibilitychange', resetTimer);
-    motion.addEventListener('change', event => { if(event.matches) paused = true; updatePlay(); resetTimer(); });
-    window.addEventListener('resize', () => {track.scrollTo({left:active * track.clientWidth,behavior:'auto'});});
-    render(0); updatePlay(); resetTimer();
-  })();
-  </script>
+    const slide=slides[index],href=slide.getAttribute('href');
+    if(href)caption.href=href;else caption.removeAttribute('href');
+    caption.textContent=(slide.dataset.action||'')+(href?' ↗':'');
+    caption.hidden=!caption.textContent.trim();
+  }
+  function updatePlay(){play.textContent=paused?'▶':'Ⅱ';play.setAttribute('aria-label',paused?'Play slideshow':'Pause slideshow');}
+  function resetTimer(){
+    clearTimeout(timer);
+    if(slides.length>1&&!paused&&!hovering&&!focusWithin&&!document.hidden)timer=setTimeout(()=>go(active+1),seconds*1000);
+  }
+  function go(number){
+    if(!slides.length)return;
+    const n=(number+slides.length)%slides.length;
+    intended=n;
+    track.scrollTo({left:n*track.clientWidth,behavior:motion.matches||number<0||number>=slides.length?'auto':'smooth'});
+    if(n===active)resetTimer();
+  }
+  function initialize(){
+    clearTimeout(timer);clearTimeout(scrollEnd);cancelAnimationFrame(raf);
+    slides=Array.from(track.querySelectorAll('.gather-slide'));active=0;intended=0;
+    dots.replaceChildren();
+    buttons=slides.map((slide,i)=>{const button=el('button','gather-dot');button.type='button';button.setAttribute('aria-label','Show announcement '+(i+1));button.addEventListener('click',()=>go(i));dots.append(button);slide.setAttribute('aria-roledescription','slide');return button;});
+    carousel.hidden=!slides.length;empty.hidden=!!slides.length;controls.hidden=slides.length<2;prev.hidden=next.hidden=slides.length<2;caption.hidden=!slides.length;
+    track.scrollTo({left:0,behavior:'auto'});render(0);updatePlay();resetTimer();
+  }
+  track.addEventListener('scroll',()=>{
+    cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(()=>{if(!slides.length||!track.clientWidth)return;const i=Math.max(0,Math.min(slides.length-1,Math.round(track.scrollLeft/track.clientWidth)));if(i!==active)render(i);});
+    clearTimeout(scrollEnd);
+    scrollEnd=setTimeout(()=>{intended=active;resetTimer();},200);
+  },{passive:true});
+  prev.addEventListener('click',()=>go(intended-1));
+  next.addEventListener('click',()=>go(intended+1));
+  play.addEventListener('click',()=>{paused=!paused;updatePlay();resetTimer();});
+  carousel.addEventListener('keydown',event=>{if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();go(intended+(event.key==='ArrowRight'?1:-1));}});
+  carousel.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse'){hovering=true;resetTimer();}});
+  carousel.addEventListener('pointerleave',()=>{hovering=false;resetTimer();});
+  root.addEventListener('focusin',()=>{focusWithin=true;resetTimer();});
+  root.addEventListener('focusout',event=>{if(!root.contains(event.relatedTarget)){focusWithin=false;resetTimer();}});
+  document.addEventListener('visibilitychange',resetTimer);
+  motion.addEventListener('change',event=>{if(event.matches)paused=true;updatePlay();resetTimer();});
+  window.addEventListener('resize',()=>{if(slides.length)track.scrollTo({left:active*track.clientWidth,behavior:'auto'});});
+  window.addEventListener('ua:gather-content',event=>{
+    const data=event.detail;
+    if(!data||!Array.isArray(data.slides))return;
+    seconds=Math.max(3,Math.min(30,Number(data.seconds)||8));paused=data.autoplay===false||motion.matches;
+    track.replaceChildren(...data.slides.slice(0,10).map(buildSlide));initialize();
+  });
+  initialize();
+})();
+</script>
   <script type="module" src="app.js?v=tp-20261204"></script>
 </body>
 </html>
