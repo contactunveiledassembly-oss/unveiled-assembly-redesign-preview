@@ -77,6 +77,73 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
 #gatherRoot .gather-empty{display:grid;place-items:center;aspect-ratio:16/9;border:1px solid #303030;color:#ccc;text-align:center;padding:35px}
 #gatherRoot [hidden]{display:none!important}
 #gatherRoot .gather-dots{flex-wrap:wrap;justify-content:center}
+
+/* Gather: editorial program directory and linked announcement details */
+#gatherRoot .gather-arrow{width:42px;height:42px;border:1px solid #666;border-radius:50%;background:#080808;color:#efefef;transition:background .22s,color .22s,border-color .22s}
+#gatherRoot .gather-arrow:hover{background:#f5f3ee;color:#000;border-color:#f5f3ee}
+#gatherRoot .gather-prev{left:17px}#gatherRoot .gather-next{right:17px}
+#gatherRoot .gather-dot{width:20px;height:28px;transition:width .25s}
+#gatherRoot .gather-dot::before{height:4px;width:7px;border-radius:8px}
+#gatherRoot .gather-dot[aria-current="true"]{width:34px}
+#gatherRoot .gather-dot[aria-current="true"]::before{width:26px;transform:none}
+#gatherRoot .gather-details{max-width:780px;margin:24px auto 0;text-align:center;padding:29px 20px 0;border-top:1px solid #303030;display:grid;justify-items:center;gap:12px}
+#gatherRoot .gather-detail-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#aaa}
+#gatherRoot #gatherDetailTitle{font-size:clamp(27px,3.5vw,48px);font-weight:300;line-height:1.08;letter-spacing:-.02em;color:#f5f3ee;margin:0;overflow-wrap:anywhere}
+#gatherRoot .gather-detail-copy{max-width:620px;font-size:16px;color:#b8b8b8;line-height:1.6;font-weight:300}
+#gatherRoot .gather-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px;color:#bbb;font-size:12px;letter-spacing:.025em}
+#gatherRoot .gather-meta span{display:inline-flex;gap:7px;align-items:center}
+#gatherRoot .gather-meta svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.4;flex:0 0 auto}
+#gatherRoot .gather-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:8px}
+#gatherRoot .gather-cta,#gatherRoot .gather-calendar{display:inline-flex;align-items:center;justify-content:center;gap:20px;min-height:49px;border:1px solid #a7a7a7;border-radius:8px;padding:12px 22px;font-size:12px;line-height:1.4;text-transform:uppercase;letter-spacing:.09em;color:#f5f3ee;text-align:center;text-decoration:none;transition:background .25s,color .25s,border-color .25s}
+#gatherRoot .gather-cta:hover,#gatherRoot .gather-calendar:hover{background:#f5f3ee;color:#000;border-color:#f5f3ee;text-decoration:none}
+#gatherRoot .gather-cta svg,#gatherRoot .gather-calendar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.45;flex-shrink:0;transition:transform .25s}
+#gatherRoot .gather-cta:hover svg{transform:translate(2px,-2px)}
+#gatherRoot .gather-calendar{border-color:#535353;gap:9px}
+#gatherRoot .gather-directory,#gatherRoot .gather-schedule{max-width:1000px;margin:105px auto 0;padding:0 20px;overflow:visible}
+#gatherRoot #gatherProgramsTitle,#gatherRoot #gatherScheduleTitle{font-family:'Hanken Grotesk',Arial,sans-serif;font-weight:300;font-size:clamp(28px,3.8vw,46px);text-transform:uppercase;letter-spacing:-.01em;text-align:center;color:#f5f3ee;margin:0 0 32px;line-height:1.1}
+#gatherRoot .gather-program,#gatherRoot .gather-event{border-top:1px solid #393939}
+#gatherRoot .gather-program:last-child,#gatherRoot .gather-event:last-child{border-bottom:1px solid #393939}
+#gatherRoot .gather-program-row{display:grid;grid-template-columns:118px minmax(0,1fr) 42px;gap:22px;align-items:center;width:100%;min-height:116px;padding:16px 5px;color:#f5f3ee;text-align:left}
+#gatherRoot .gather-program-row.no-image{grid-template-columns:minmax(0,1fr) 42px}
+#gatherRoot .gather-program-image{aspect-ratio:4/3;display:block;width:100%;overflow:hidden;background:#151515}
+#gatherRoot .gather-program-image img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1);transition:transform .55s}
+#gatherRoot .gather-program-row:hover img{transform:scale(1.045)}
+#gatherRoot .gather-program-copy{min-width:0;display:grid;gap:5px}
+#gatherRoot .gather-program-title{font-size:clamp(20px,2.4vw,30px);font-weight:300;line-height:1.07;letter-spacing:.015em;text-transform:uppercase;overflow-wrap:anywhere}
+#gatherRoot .gather-program-sub,#gatherRoot .gather-event-sub{font-size:12px;color:#aaa;line-height:1.4}
+#gatherRoot .gather-program-circle{width:42px;height:42px;border:1px solid #777;border-radius:50%;display:grid;place-items:center;color:#f5f3ee;transition:color .22s,background .22s,border-color .22s}
+#gatherRoot .gather-program-circle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;transition:transform .22s}
+#gatherRoot .gather-program-row:hover .gather-program-circle,#gatherRoot .gather-program-row[aria-expanded="true"] .gather-program-circle{background:#f5f3ee;color:#000;border-color:#f5f3ee}
+#gatherRoot .gather-program-row[aria-expanded="true"] .gather-program-circle .gather-plus-vertical{opacity:0}
+#gatherRoot .gather-program-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s ease,opacity .25s ease;padding:0 5px;visibility:hidden}
+#gatherRoot .gather-program-panel.is-open{grid-template-rows:1fr;opacity:1;visibility:visible}
+#gatherRoot .gather-program-panel-inner{overflow:hidden;min-height:0}
+#gatherRoot .gather-program-content{background:#121212;margin:0 0 16px 140px;padding:23px;display:grid;gap:15px}
+#gatherRoot .gather-program-description,#gatherRoot .gather-link-description{color:#b6b6b6;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+#gatherRoot .gather-program-content .gather-meta{justify-content:flex-start}
+#gatherRoot .gather-program-link{display:flex;justify-content:space-between;gap:15px;align-items:center;border-top:1px solid #393939;padding-top:15px}
+#gatherRoot .gather-link-title{font-size:17px;color:#efefef;line-height:1.25;font-weight:400}
+#gatherRoot .gather-cta--solid{background:#f0eee9;color:#060606;border-color:#f0eee9;font-size:11px;white-space:normal;min-height:40px;padding:9px 13px;gap:12px;border-radius:5px}
+#gatherRoot .gather-cta--solid:hover{background:#c7c5c0;border-color:#c7c5c0}
+#gatherRoot .gather-event{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:22px;align-items:center;padding:20px 6px}
+#gatherRoot .gather-event-date{display:grid;gap:1px;text-align:center;text-transform:uppercase;line-height:1;font-size:12px;color:#b5b5b5;letter-spacing:.1em}
+#gatherRoot .gather-event-date b{font-size:37px;font-weight:300;color:#f5f3ee;letter-spacing:-.03em}
+#gatherRoot .gather-event-name{font-size:20px;color:#f5f3ee;line-height:1.2;overflow-wrap:anywhere}
+#gatherRoot .gather-event .gather-cta{padding:10px 12px;min-height:40px;font-size:11px}
+@media(max-width:680px){
+#gatherRoot .gather-arrow{width:34px;height:34px}#gatherRoot .gather-prev{left:9px}#gatherRoot .gather-next{right:9px}
+#gatherRoot .gather-details{margin-top:18px;padding:24px 9px 0;gap:10px}
+#gatherRoot .gather-directory,#gatherRoot .gather-schedule{margin-top:68px;padding:0 14px}
+#gatherRoot .gather-program-row{grid-template-columns:80px minmax(0,1fr) 36px;gap:11px;min-height:89px;padding:13px 2px}
+#gatherRoot .gather-program-row.no-image{grid-template-columns:minmax(0,1fr) 36px}
+#gatherRoot .gather-program-circle{width:36px;height:36px}
+#gatherRoot .gather-program-title{font-size:19px}
+#gatherRoot .gather-program-content{margin-left:0;padding:16px}
+#gatherRoot .gather-program-link{align-items:flex-start;flex-direction:column}
+#gatherRoot .gather-event{grid-template-columns:50px minmax(0,1fr);gap:12px}
+#gatherRoot .gather-event .gather-cta{grid-column:2;justify-self:start}
+}
+@media(prefers-reduced-motion:reduce){#gatherRoot *{transition:none!important}}
 </style>
 </head>
 <body data-page="gather">
@@ -126,7 +193,21 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
       <div class="gather-dots" id="gatherDots" aria-label="Select an announcement"></div>
       <button type="button" id="gatherAutoplay" class="gather-autoplay" aria-label="Pause slideshow">Ⅱ</button>
     </div>
-    <a class="gather-caption" id="gatherCaption" href="events.html">View events and gathering notices <span aria-hidden="true">↗</span></a>
+    <div class="gather-details" id="gatherDetails">
+      <div class="gather-detail-kicker" id="gatherDetailKicker">Gather in person</div>
+      <h2 id="gatherDetailTitle">Assembly Nights</h2>
+      <div class="gather-detail-copy" id="gatherDetailCopy">Worship, prayer and the Word.</div>
+      <div class="gather-meta" id="gatherDetailMeta" hidden></div>
+      <div class="gather-actions"><a class="gather-cta" id="gatherCaption" href="events.html">View events and gathering notices ↗</a><button class="gather-calendar" id="gatherCalendar" type="button" hidden>Add to calendar</button></div>
+    </div>
+    <section class="gather-directory" id="gatherDirectory" hidden aria-labelledby="gatherProgramsTitle">
+      <h2 class="gather-section-title" id="gatherProgramsTitle">Gatherings &amp; Programs</h2>
+      <div id="gatherProgramList"></div>
+    </section>
+    <section class="gather-schedule" id="gatherSchedule" hidden aria-labelledby="gatherScheduleTitle">
+      <h2 class="gather-section-title" id="gatherScheduleTitle">Upcoming Events</h2>
+      <div id="gatherEventList"></div>
+    </section>
     <div class="gather-info">
       <div class="gather-info-title">My Assembly</div>
       <div class="gather-info-copy">Sign in for class materials, Zoom links, recordings, bookings and your learning progress.</div>
@@ -140,6 +221,9 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
   const carousel=document.getElementById('gatherCarousel');
   const dots=document.getElementById('gatherDots');
   const caption=document.getElementById('gatherCaption');
+  const details=document.getElementById('gatherDetails'), calendar=document.getElementById('gatherCalendar');
+  const directory=document.getElementById('gatherDirectory'),programList=document.getElementById('gatherProgramList'),schedule=document.getElementById('gatherSchedule'),eventList=document.getElementById('gatherEventList');
+  let currentSlides=[],programs=[],linkedSchedule=[],openProgram=null;
   const play=document.getElementById('gatherAutoplay');
   const controls=document.getElementById('gatherControls');
   const empty=document.getElementById('gatherEmpty');
@@ -147,6 +231,87 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let slides=[],buttons=[],active=0,intended=0,paused=motion.matches,seconds=8,hovering=false,focusWithin=false,timer,raf,scrollEnd;
   const el=(tag,className,value)=>{const node=document.createElement(tag);if(className)node.className=className;if(value!==undefined)node.textContent=value;return node;};
+  const svg=(kind)=>{
+    const ns='http://www.w3.org/2000/svg', icon=document.createElementNS(ns,'svg');
+    icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+    const paths={arrow:['M6 18 18 6','M7 6h11v11'],plus:['M5 12h14','M12 5v14'],calendar:['M4 5h16v16H4z','M4 10h16M8 3v4M16 3v4'],clock:['M12 12V7m0 5 3 2','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'],pin:['M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12','M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4']};
+    (paths[kind]||paths.arrow).forEach((d,i)=>{const p=document.createElementNS(ns,'path');p.setAttribute('d',d);if(kind==='plus'&&i===1)p.setAttribute('class','gather-plus-vertical');icon.append(p);});return icon;
+  };
+  function dateParts(date){if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return null;const d=new Date(date+'T12:00:00Z');return Number.isNaN(+d)||d.toISOString().slice(0,10)!==date?null:d;}
+  function dateText(date){const d=dateParts(date);return d?new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}).format(d):'';}
+  function timeText(time){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time||''))return '';const [h,m]=time.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')+' ET';}
+  function setMeta(node,data){node.replaceChildren();[[dateText(data.date),'calendar'],[timeText(data.time),'clock'],[data.location,'pin']].forEach(([value,icon])=>{if(value){const item=el('span');item.append(svg(icon),el('span','',value));node.append(item);}});node.hidden=!node.children.length;}
+  function actionLink(label,href,solid=false,click){
+    const a=el(href?'a':'button','gather-cta'+(solid?' gather-cta--solid':''));
+    if(href)a.href=href;else{a.type='button';if(click)a.addEventListener('click',click);}
+    a.append(el('span','',label||'View details'),svg('arrow'));return a;
+  }
+  function makeProgramPanel(p,button){
+    const panel=el('div','gather-program-panel');panel.id='gather-panel-'+p.id;panel.inert=true;
+    const inner=el('div','gather-program-panel-inner'),content=el('div','gather-program-content');
+    if(p.description)content.append(el('div','gather-program-description',p.description));
+    const meta=el('div','gather-meta');setMeta(meta,p);content.append(meta);
+    if(p.href)content.append(actionLink(p.action||'View details',p.href,true));
+    (p.links||[]).forEach(l=>{
+      const line=el('div','gather-program-link'),copy=el('div');
+      copy.append(el('div','gather-link-title',l.title));if(l.description)copy.append(el('div','gather-link-description',l.description));
+      line.append(copy);
+      if(l.kind==='member')line.append(actionLink(l.action||'My Assembly','',true,()=>document.getElementById('openMemberPortal')?.click()));
+      else if(l.href)line.append(actionLink(l.action||'View details',l.href,true));
+      content.append(line);
+    });
+    inner.append(content);panel.append(inner);
+    button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
+    button.addEventListener('click',()=>toggleProgram(p.id));
+    return panel;
+  }
+  function toggleProgram(id,force=false){
+    openProgram=force?id:(openProgram===id?null:id);
+    Array.from(programList.querySelectorAll('[data-program-toggle]')).forEach(b=>{
+      const on=b.dataset.programToggle===openProgram;
+      b.setAttribute('aria-expanded',String(on));const panel=document.getElementById(b.getAttribute('aria-controls'));if(panel){panel.classList.toggle('is-open',on);panel.inert=!on;panel.setAttribute('aria-hidden',String(!on));}
+    });
+  }
+  function renderPrograms(){
+    programList.replaceChildren();directory.hidden=!programs.length;openProgram=null;
+    for(const p of programs){
+      const direct=p.mode==='direct'&&p.href, article=el('article','gather-program');article.id='gather-program-'+p.id;
+      const row=el(direct?'a':'button','gather-program-row'+(p.image?'':' no-image'));
+      if(direct){row.href=p.href;row.setAttribute('aria-label',p.action||p.title);}else{row.type='button';row.dataset.programToggle=p.id;}
+      if(p.image){const image=el('span','gather-program-image'),img=el('img');img.src=p.image;img.alt='';img.loading='lazy';image.append(img);row.append(image);}
+      const copy=el('span','gather-program-copy');copy.append(el('span','gather-program-title',p.title));
+      if(p.subtitle)copy.append(el('span','gather-program-sub',p.subtitle));
+      const scheduleText=[dateText(p.date),timeText(p.time),p.location].filter(Boolean).join(' · ');if(scheduleText)copy.append(el('span','gather-program-sub',scheduleText));
+      const circle=el('span','gather-program-circle');circle.append(svg(direct?'arrow':'plus'));row.append(copy,circle);article.append(row);
+      if(!direct)article.append(makeProgramPanel(p,row));
+      programList.append(article);
+    }
+  }
+  function renderSchedule(){
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const today=['year','month','day'].map(k=>parts.find(p=>p.type===k)?.value).join('-');
+    const entries=[...currentSlides.map(s=>({...s,title:s.detailTitle||s.title.replace(/\n/g,' ')})),...programs.map(p=>({...p,program:p.mode!=='direct'?p.id:null})),...linkedSchedule];
+    const seen=new Set(),rows=entries.filter(s=>dateParts(s.date)&&s.date>=today&&s.title).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).filter(s=>{const key=s.title.toLowerCase().trim()+'|'+s.date;if(seen.has(key))return false;seen.add(key);return true;});
+    eventList.replaceChildren();schedule.hidden=!rows.length;
+    for(const s of rows){
+      const item=el('article','gather-event'),d=dateParts(s.date),day=el('div','gather-event-date');
+      day.append(el('span','',new Intl.DateTimeFormat('en-US',{month:'short',timeZone:'UTC'}).format(d)),el('b','',String(d.getUTCDate())));
+      const copy=el('div');copy.append(el('div','gather-event-name',s.title),el('div','gather-event-sub',[timeText(s.time),s.location].filter(Boolean).join(' · ')));
+      item.append(day,copy);
+      if(s.program)item.append(actionLink('View details','',false,()=>{toggleProgram(s.program,true);document.getElementById('gather-program-'+s.program)?.scrollIntoView({behavior:motion.matches?'auto':'smooth',block:'center'});}));
+      else if(s.href)item.append(actionLink(s.action||'View event',s.href));
+      eventList.append(item);
+    }
+  }
+  function downloadCalendar(s){
+    if(!dateParts(s.date))return;
+    const clean=v=>String(v||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+    const date=s.date.replace(/-/g,''),validTime=timeText(s.time);
+    const dt=validTime?'DTSTART;TZID=America/New_York:'+date+'T'+s.time.replace(':','')+'00':'DTSTART;VALUE=DATE:'+date;
+    const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+    const parts=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//The Unveiled Assembly//Gather//EN','BEGIN:VEVENT','UID:'+date+'-'+(s.id||'gather')+'@theunveiledassembly.com','DTSTAMP:'+stamp,dt,'SUMMARY:'+clean(s.detailTitle||s.title),'DESCRIPTION:'+clean(s.description||s.detail),'LOCATION:'+clean(s.location),'END:VEVENT','END:VCALENDAR'];
+    const file=URL.createObjectURL(new Blob([parts.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));const a=el('a');a.href=file;a.download='assembly-gathering.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(file),1000);
+  }
+  calendar.addEventListener('click',()=>downloadCalendar(currentSlides[active]||{}));
   function buildSlide(s){
     const slide=el(s.href?'a':'div','gather-slide gather-slide--'+(s.mode==='flyer'?'flyer':'overlay')+(s.color==='color'?' gather-slide--color':''));
     if(s.href)slide.href=s.href;
@@ -172,8 +337,14 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
     });
     const slide=slides[index],href=slide.getAttribute('href');
     if(href)caption.href=href;else caption.removeAttribute('href');
-    caption.textContent=(slide.dataset.action||'')+(href?' ↗':'');
-    caption.hidden=!caption.textContent.trim();
+    const s=currentSlides[index]||{title:slide.querySelector('.flyer-title')?.textContent||'Gather with us',label:slide.querySelector('.flyer-label')?.textContent||'',detail:slide.querySelector('.flyer-detail')?.textContent||''};
+    const title=document.getElementById('gatherDetailTitle'),kicker=document.getElementById('gatherDetailKicker'),copy=document.getElementById('gatherDetailCopy');
+    title.textContent=(s.detailTitle||s.title||'Gather with us').replace(/\n/g,' ');kicker.textContent=s.label||'';kicker.hidden=!s.label;
+    copy.textContent=s.description||s.detail||'';copy.hidden=!copy.textContent;
+    setMeta(document.getElementById('gatherDetailMeta'),s);
+    caption.replaceChildren(el('span','',slide.dataset.action||'View details'),svg('arrow'));caption.hidden=!href;
+    calendar.hidden=!dateParts(s.date);calendar.replaceChildren(svg('calendar'),el('span','','Add to calendar'));
+
   }
   function updatePlay(){play.textContent=paused?'▶':'Ⅱ';play.setAttribute('aria-label',paused?'Play slideshow':'Pause slideshow');}
   function resetTimer(){
@@ -192,7 +363,7 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
     slides=Array.from(track.querySelectorAll('.gather-slide'));active=0;intended=0;
     dots.replaceChildren();
     buttons=slides.map((slide,i)=>{const button=el('button','gather-dot');button.type='button';button.setAttribute('aria-label','Show announcement '+(i+1));button.addEventListener('click',()=>go(i));dots.append(button);slide.setAttribute('aria-roledescription','slide');return button;});
-    carousel.hidden=!slides.length;empty.hidden=!!slides.length;controls.hidden=slides.length<2;prev.hidden=next.hidden=slides.length<2;caption.hidden=!slides.length;
+    carousel.hidden=!slides.length;empty.hidden=!!slides.length;controls.hidden=slides.length<2;prev.hidden=next.hidden=slides.length<2;details.hidden=!slides.length;caption.hidden=!slides.length;
     track.scrollTo({left:0,behavior:'auto'});render(0);updatePlay();resetTimer();
   }
   track.addEventListener('scroll',()=>{
@@ -216,8 +387,10 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
     const data=event.detail;
     if(!data||!Array.isArray(data.slides))return;
     seconds=Math.max(3,Math.min(30,Number(data.seconds)||8));paused=data.autoplay===false||motion.matches;
-    track.replaceChildren(...data.slides.slice(0,10).map(buildSlide));initialize();
+    currentSlides=data.slides.slice(0,10);programs=Array.isArray(data.programs)?data.programs:[];
+    track.replaceChildren(...currentSlides.map(buildSlide));initialize();renderPrograms();renderSchedule();
   });
+  window.addEventListener('ua:gather-schedule',event=>{linkedSchedule=Array.isArray(event.detail)?event.detail:[];renderSchedule();});
   initialize();
 })();
 </script>
