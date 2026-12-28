@@ -1,9 +1,16 @@
 // Gather page owner editor and public carousel content.
 // pageContent is the existing owner-write/public-read content collection.
 const LIMIT = 10;
+const PROGRAM_LIMIT=20, LINK_LIMIT=5;
+const DEFAULT_PROGRAMS=[
+{id:'nights',title:'Assembly Nights',subtitle:'Special gatherings',description:'Gather in worship, prayer, and the Word.',image:'assets/assembly-nights-concept-v2.jpg',mode:'direct',href:'events.html',action:'View events',visible:true,links:[]},
+{id:'prayer',title:'Prayer & Fellowship',subtitle:'Recurring gatherings',description:'Gather together in prayer and fellowship.',image:'assets/teachings/empty-archway-bw-1600.webp',mode:'expand',visible:true,links:[{title:'Corporate Prayer',description:'Discover prayer and gathering information.',href:'prayer.html',action:'Explore prayer',kind:'public'},{title:'Member gatherings',description:'Sign in for your available private gathering information.',action:'My Assembly',kind:'member'}]},
+{id:'study',title:'Bible Study',subtitle:'Teaching & formation',description:'Grow in understanding through Scripture-rich teaching.',image:'assets/teachings/hero-photography-1600.webp',mode:'expand',visible:true,links:[{title:'Upcoming Bible studies & classes',href:'teachings.html',action:'Explore classes',kind:'public'}]},
+{id:'outreach',title:'Ministry & Outreach',subtitle:'Faith in action',description:'Discover opportunities to serve and support the community.',image:'assets/give/community-meals-v2.jpg',mode:'expand',visible:true,links:[{title:'Community outreach',href:'give.html',action:'View outreach',kind:'public'}]}];
+
 const KEY = 'ua_preview_gather_carousel_v1';
 const DEFAULTS = {
-  revision: 0, autoplay: true, seconds: 8, slides: [
+  revision: 0, autoplay: true, seconds: 8, programs: DEFAULT_PROGRAMS, slides: [
     {id:'nights', title:'Assembly\nNights', label:'Gather in person', detail:'Worship, prayer and the Word.', image:'assets/assembly-nights-concept-v2.jpg', href:'events.html', action:'View events and gathering notices', mode:'overlay', visible:true, color:'mono'},
     {id:'prayer', title:'A place\nof prayer', label:'Prayer & fellowship', detail:'Connect with us in prayer and fellowship.', image:'assets/teachings/empty-archway-bw-1600.webp', href:'prayer.html', action:'Explore prayer', mode:'overlay', visible:true, color:'mono'},
     {id:'study', title:'Study\nthe Word', label:'Bible study & classes', detail:'Teaching, understanding and spiritual growth.', image:'assets/teachings/hero-photography-1600.webp', href:'teachings.html', action:'Explore teachings and classes', mode:'overlay', visible:true, color:'mono'},
@@ -23,8 +30,14 @@ function url(value, image = false){
   catch { return ''; }
 }
 function normalizeSlide(s){
-  return {id:s.id, title:text(s.title,100), label:text(s.label,100), detail:text(s.detail,240), image:text(s.image,650000), href:text(s.href,2048), action:text(s.action,100), mode:s.mode === 'flyer' ? 'flyer' : 'overlay', visible:s.visible !== false, color:s.color === 'color' ? 'color' : 'mono'};
+  return {id:s.id, title:text(s.title,100), label:text(s.label,100), detail:text(s.detail,240), image:text(s.image,650000), href:text(s.href,2048), action:text(s.action,100), mode:s.mode === 'flyer' ? 'flyer' : 'overlay', visible:s.visible !== false, color:s.color === 'color' ? 'color' : 'mono', detailTitle:text(s.detailTitle,100), description:text(s.description,600), date:text(s.date,10), time:text(s.time,5), location:text(s.location,160)};
 }
+function normalizeProgram(p){
+return {id:p.id,title:text(p.title,100),subtitle:text(p.subtitle,100),description:text(p.description,600),image:text(p.image,2048),mode:p.mode==='direct'?'direct':'expand',href:text(p.href,2048),action:text(p.action,100),date:text(p.date,10),time:text(p.time,5),location:text(p.location,160),visible:p.visible!==false,links:(Array.isArray(p.links)?p.links:[]).slice(0,LINK_LIMIT).map(l=>({title:text(l.title,100),description:text(l.description,300),action:text(l.action,100),kind:l.kind==='member'?'member':'public',href:l.kind==='member'?'':text(l.href,2048)}))};
+}
+function normalizePrograms(p){return (Array.isArray(p)?p:DEFAULT_PROGRAMS).filter(p=>p&&validId(p.id)).slice(0,PROGRAM_LIMIT).map(normalizeProgram);}
+function publicPrograms(p){return normalizePrograms(p).filter(p=>p.visible).map(p=>({...p,image:url(p.image),href:url(p.href),links:p.links.map(l=>({...l,href:l.kind==='member'?'':url(l.href)}))}));}
+function newProgram(){return normalizeProgram({id:crypto.randomUUID(),title:'New program',mode:'expand',visible:true,links:[]});}
 function normalizeSettings(s){
   return {revision:Number.isInteger(s.revision) ? s.revision : 0, autoplay:s.autoplay !== false, seconds:Math.max(3, Math.min(30, Math.round(Number(s.seconds) || 8)))};
 }
@@ -54,15 +67,15 @@ async function prepareImage(file){
   } finally { URL.revokeObjectURL(source); }
 }
 export function initGatherManagement({DEMO_MODE,db,firestore}){
-  const {doc,getDoc,runTransaction,serverTimestamp} = firestore;
+  const {doc,getDoc,runTransaction,serverTimestamp,collection,getDocs} = firestore;
   const manifest = () => doc(db,'pageContent','gather-carousel');
   const slideRef = id => doc(db,'pageContent','gather-slide-'+id);
-  let saved=clone(DEFAULTS), draft=null, selected=0, dirty=false, busy=false, ready=false, panel=null, serial=0;
+  let saved=clone(DEFAULTS), draft=null, selected=0, dirty=false, busy=false, ready=false, panel=null, serial=0, selectedProgram=0;
   async function read(admin=false){
     if(DEMO_MODE){
       const raw=localStorage.getItem(KEY); if(!raw)return clone(DEFAULTS);
       const data=JSON.parse(raw);
-      return {...normalizeSettings(data), slides:(data.slides||[]).filter(s=>validId(s.id)&&(admin||s.visible!==false)).slice(0,LIMIT).map(normalizeSlide)};
+      return {...normalizeSettings(data), programs:normalizePrograms(data.programs), slides:(data.slides||[]).filter(s=>validId(s.id)&&(admin||s.visible!==false)).slice(0,LIMIT).map(normalizeSlide)};
     }
     const snap=await getDoc(manifest());
     if(!snap.exists()) return clone(DEFAULTS);
@@ -71,24 +84,50 @@ export function initGatherManagement({DEMO_MODE,db,firestore}){
     const records=data.slides.filter(s=>validId(s.id)&&(admin||s.visible!==false)).slice(0,LIMIT);
     const docs=await Promise.all(records.map(s=>getDoc(slideRef(s.id))));
     if(docs.some(d=>!d.exists())) throw Error('A saved flyer could not be loaded. Please try again.');
-    return {...normalizeSettings(data),slides:docs.map((d,i)=>normalizeSlide({...d.data(),id:records[i].id,visible:records[i].visible!==false}))};
+    return {...normalizeSettings(data),programs:normalizePrograms(data.programs),slides:docs.map((d,i)=>normalizeSlide({...d.data(),id:records[i].id,visible:records[i].visible!==false}))};
   }
   function publishPublic(state){
     if(!document.getElementById('gatherRoot'))return;
     const slides=state.slides.filter(s=>s.visible!==false).map(s=>({...s,image:url(s.image,true),href:url(s.href)}));
-    window.dispatchEvent(new CustomEvent('ua:gather-content',{detail:{...normalizeSettings(state),slides}}));
+    window.dispatchEvent(new CustomEvent('ua:gather-content',{detail:{...normalizeSettings(state),slides,programs:publicPrograms(state.programs)}}));
   }
-  if(document.getElementById('gatherRoot')) void read().then(publishPublic).catch(err=>console.error('[gather] public read failed',err));
+  async function readLinkedSchedule(){
+    if(DEMO_MODE||!getDocs||!collection)return [];
+    const [vis,give,events]=await Promise.allSettled([getDoc(doc(db,'pageContent','visibility')),getDoc(doc(db,'pageContent','give')),getDocs(collection(db,'events'))]);
+    const visibility=vis.status==='fulfilled'&&vis.value.exists()?vis.value.data():{};
+    if(visibility.__siteWide===false)return [];
+    const rows=[];
+    if(visibility.give!==false&&give.status==='fulfilled'&&give.value.exists()){
+      const e=give.value.data().event;
+      if(e&&e.enabled!==false&&e.date)rows.push({title:text(e.title,100)||'Community outreach',label:text(e.label,100)||'Outreach',date:text(e.date,10),time:text(e.startTime,5),location:e.locationEnabled?text(e.location,160):'',href:url('give.html#giveFeaturedEvent'),action:'View outreach'});
+    }
+    if(visibility.events!==false&&events.status==='fulfilled'){
+      events.value.forEach(s=>{const e=s.data();if(e.status==='published'&&(!e.pageMode||e.pageMode==='live')&&e.date)rows.push({title:text(e.title,100),label:text(e.kicker,100)||'Special gathering',date:text(e.date,10),time:text(e.time,5),location:[e.venue,e.city].filter(Boolean).join(', ').slice(0,160),href:url('events.html'),action:'View event'});});
+    }
+    return rows;
+  }
+  if(document.getElementById('gatherRoot')){
+    void read().then(publishPublic).catch(err=>console.error('[gather] public read failed',err));
+    void readLinkedSchedule().then(rows=>window.dispatchEvent(new CustomEvent('ua:gather-schedule',{detail:rows}))).catch(err=>console.warn('[gather] linked schedule unavailable',err));
+  }
   function html(){
-    return '<div id="gatherEditor" class="site-editor-welcome" style="margin:0"><div class="admin-panel-head"><div><strong>Gather slideshow</strong><p class="admin-hint">Edit up to 10 announcements. Upload a finished flyer or design a title over a photo.</p></div><a class="admin-btn-ghost" href="'+esc(new URL('gather.html',base).href)+'" target="_blank" rel="noopener">Preview live page ↗</a></div><p id="gatherEditorStatus" role="status" aria-live="polite" class="admin-hint">Loading Gather…</p><div id="gatherEditorBody"></div></div>';
+    return '<div id="gatherEditor" class="site-editor-welcome" style="margin:0"><div class="admin-panel-head"><div><strong>Gather page</strong><p class="admin-hint">Manage up to 10 announcement slides and 20 programs, their schedules and direct links.</p></div><a class="admin-btn-ghost" href="'+esc(new URL('gather.html',base).href)+'" target="_blank" rel="noopener">Preview live page ↗</a></div><p id="gatherEditorStatus" role="status" aria-live="polite" class="admin-hint">Loading Gather…</p><div id="gatherEditorBody"></div></div>';
   }
   const status = message => { const el=panel?.querySelector('#gatherEditorStatus');if(el)el.textContent=message; };
+  function programEditor(){
+    draft.programs=normalizePrograms(draft.programs);
+    selectedProgram=Math.min(selectedProgram,Math.max(0,draft.programs.length-1));
+    const p=draft.programs[selectedProgram];
+    const input=(name,label,kind='text',max=100)=>'<div class="booking-field"><label for="gp-'+name+'">'+label+'</label><input id="gp-'+name+'" data-program-field="'+name+'" type="'+kind+'" maxlength="'+max+'" value="'+esc(p[name]||'')+'"></div>';
+    const linkEditor=(l,i)=>'<div class="booking-grid" style="border-top:1px solid #7775;padding:12px 0"><div class="booking-field"><label>Item title<input data-link-index="'+i+'" data-link-field="title" maxlength="100" value="'+esc(l.title)+'"></label></div><div class="booking-field"><label>Access<select data-link-index="'+i+'" data-link-field="kind"><option value="public"'+(l.kind==='public'?' selected':'')+'>Public direct link</option><option value="member"'+(l.kind==='member'?' selected':'')+'>Open My Assembly sign-in</option></select></label></div><div class="booking-field full"><label>Description<textarea data-link-index="'+i+'" data-link-field="description" maxlength="300" rows="2">'+esc(l.description)+'</textarea></label></div><div class="booking-field"><label>Button text<input data-link-index="'+i+'" data-link-field="action" maxlength="100" value="'+esc(l.action)+'"></label></div>'+(l.kind==='public'?'<div class="booking-field"><label>Destination URL<input data-link-index="'+i+'" data-link-field="href" maxlength="2048" value="'+esc(l.href)+'"></label></div>':'')+'<div class="booking-field"><button type="button" class="admin-btn-ghost" data-program-command="remove-link" data-link-index="'+i+'">Remove item</button></div></div>';
+    return '<div style="margin-top:30px;border-top:1px solid #7775;padding-top:22px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>Gatherings &amp; Programs ('+draft.programs.length+'/'+PROGRAM_LIMIT+')</strong><button type="button" class="admin-btn-solid" data-program-command="add" '+(draft.programs.length>=PROGRAM_LIMIT?'disabled':'')+'>+ Add Program</button></div><div style="display:flex;gap:8px;overflow:auto;padding:14px 0">'+draft.programs.map((x,i)=>'<button type="button" class="admin-btn-ghost" data-program-index="'+i+'" aria-pressed="'+(i===selectedProgram)+'" style="flex:0 0 135px;white-space:normal;'+(i===selectedProgram?'outline:2px solid currentColor;':'')+'">'+esc(x.title||'Untitled')+(x.visible?'':' · Hidden')+'</button>').join('')+'</div>'+(p?'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="admin-btn-ghost" data-program-command="up" '+(selectedProgram===0?'disabled':'')+'>← Move earlier</button><button type="button" class="admin-btn-ghost" data-program-command="down" '+(selectedProgram===draft.programs.length-1?'disabled':'')+'>Move later →</button><button type="button" class="admin-btn-ghost" data-program-command="delete">Remove program</button></div><div class="booking-grid" style="margin-top:16px">'+input('title','Program / gathering title')+input('subtitle','Category / subtitle')+'<div class="booking-field full"><label>Description<textarea data-program-field="description" maxlength="600" rows="3">'+esc(p.description)+'</textarea></label></div>'+input('image','Thumbnail image URL (optional)','text',2048)+'<div class="booking-field"><label>Click behavior<select data-program-field="mode"><option value="expand"'+(p.mode==='expand'?' selected':'')+'>Expand dropdown</option><option value="direct"'+(p.mode==='direct'?' selected':'')+'>Go directly to link</option></select></label></div>'+input('date','Date (Eastern)','date',10)+input('time','Start time (Eastern)','time',5)+input('location','Location or online format','text',160)+'<label class="booking-field full" style="display:flex;align-items:center;gap:8px;flex-direction:row"><input type="checkbox" data-program-field="visible" '+(p.visible?'checked':'')+'> Show program publicly</label>'+(p.mode==='direct'?input('href','Direct destination URL','text',2048)+input('action','Link label'):'')+'</div>'+(p.mode==='expand'?'<div style="margin-top:14px"><strong>Dropdown items</strong><p class="admin-hint">Use public links, or open My Assembly for private member resources. Never enter a private Zoom link here.</p>'+p.links.map(linkEditor).join('')+'<button type="button" class="admin-btn-ghost" data-program-command="add-link" '+(p.links.length>=LINK_LIMIT?'disabled':'')+'>+ Add dropdown item</button></div>':''):'<p class="admin-hint">No programs. The public directory will be hidden.</p>')+'</div>';
+  }
   function render(){
     if(!panel?.isConnected || !draft)return;
     const body=panel.querySelector('#gatherEditorBody');
     const s=draft.slides[selected];
-    const card = s ? '<div class="booking-grid" style="margin-top:16px"><div class="booking-field full"><label for="gsTitle">Slide title / accessible name</label><textarea id="gsTitle" data-field="title" maxlength="100" rows="2">'+esc(s.title)+'</textarea></div><div class="booking-field"><label for="gsMode">Artwork layout</label><select id="gsMode" data-field="mode"><option value="flyer"'+(s.mode==='flyer'?' selected':'')+'>Full flyer (no text overlay)</option><option value="overlay"'+(s.mode==='overlay'?' selected':'')+'>Photo with text overlay</option></select></div><div class="booking-field"><label for="gsColor">Photo treatment</label><select id="gsColor" data-field="color"><option value="color"'+(s.color==='color'?' selected':'')+'>Original color</option><option value="mono"'+(s.color==='mono'?' selected':'')+'>Black & white</option></select></div><div class="booking-field"><label for="gsLabel">Small heading</label><input id="gsLabel" data-field="label" maxlength="100" value="'+esc(s.label)+'"></div><div class="booking-field"><label for="gsDetail">Description</label><input id="gsDetail" data-field="detail" maxlength="240" value="'+esc(s.detail)+'"></div><div class="booking-field full"><label for="gsImage">Image URL</label><input id="gsImage" data-field="image" value="'+esc(s.image.startsWith('data:')?'':s.image)+'" placeholder="'+(s.image.startsWith('data:')?'Uploaded image selected':'https://… or assets/…')+'"><label for="gsUpload" style="margin-top:12px">Upload flyer (JPG, PNG, WebP)</label><input id="gsUpload" type="file" accept="image/jpeg,image/png,image/webp"><button type="button" class="admin-btn-ghost" data-command="clear-image" style="margin-top:8px;align-self:flex-start">Remove image</button></div><div class="booking-field"><label for="gsAction">Caption / action text</label><input id="gsAction" data-field="action" maxlength="100" value="'+esc(s.action)+'"></div><div class="booking-field"><label for="gsHref">Click destination (optional)</label><input id="gsHref" data-field="href" maxlength="2048" value="'+esc(s.href)+'" placeholder="events.html or https://…"></div><label class="booking-field full" style="display:flex;align-items:center;gap:8px;flex-direction:row"><input type="checkbox" data-field="visible" '+(s.visible?'checked':'')+'> Show this slide publicly</label></div><div id="gsPreview" style="position:relative;overflow:hidden;aspect-ratio:16/9;background:#171717;color:#fff;margin-top:16px;border:1px solid #444"></div><p id="gsPreviewCaption" class="admin-hint" style="text-align:center;margin:10px 0 0"></p>' : '<p class="admin-hint">No slides. Add a flyer when you have an announcement.</p>';
-    body.innerHTML='<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><strong>'+draft.slides.length+' / '+LIMIT+' slides</strong><button type="button" class="admin-btn-solid" data-command="add" '+(draft.slides.length>=LIMIT?'disabled':'')+'>+ Add Slide</button></div><div style="display:flex;gap:8px;overflow:auto;padding:12px 0">'+draft.slides.map((item,i)=>'<button type="button" class="admin-btn-ghost" data-index="'+i+'" aria-pressed="'+(selected===i)+'" style="flex:0 0 124px;white-space:normal;'+(selected===i?'outline:2px solid currentColor;':'')+'"><span style="display:block;font-size:11px;opacity:.75">Slide '+(i+1)+(item.visible?'':' · Hidden')+'</span><span style="display:block;overflow-wrap:anywhere">'+esc(item.title.replace(/\n/g,' ')||'Untitled')+'</span></button>').join('')+'</div>'+(s?'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="admin-btn-ghost" data-command="up" '+(selected===0?'disabled':'')+'>← Move earlier</button><button type="button" class="admin-btn-ghost" data-command="down" '+(selected===draft.slides.length-1?'disabled':'')+'>Move later →</button><button type="button" class="admin-btn-ghost" data-command="duplicate" '+(draft.slides.length>=LIMIT?'disabled':'')+'>Duplicate</button><button type="button" class="admin-btn-ghost" data-command="delete">Remove slide</button></div>':'')+card+'<div class="booking-grid" style="margin-top:22px"><label class="booking-field" style="display:flex;align-items:center;gap:8px;flex-direction:row"><input type="checkbox" data-setting="autoplay" '+(draft.autoplay?'checked':'')+'> Auto-advance slides</label><div class="booking-field"><label for="gsSeconds">Seconds per slide (3–30)</label><input id="gsSeconds" type="number" min="3" max="30" data-setting="seconds" value="'+draft.seconds+'"></div></div><p class="admin-hint" style="margin:12px 0">Saved content is public website content. Hidden slides are not displayed, but do not store private Zoom or member-only links here.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" class="admin-btn-solid" data-command="save">Save changes</button><button type="button" class="admin-btn-ghost" data-command="discard">Discard changes</button></div>';
+    const card = s ? '<div class="booking-grid" style="margin-top:16px"><div class="booking-field full"><label for="gsTitle">Slide title / accessible name</label><textarea id="gsTitle" data-field="title" maxlength="100" rows="2">'+esc(s.title)+'</textarea></div><div class="booking-field"><label for="gsMode">Artwork layout</label><select id="gsMode" data-field="mode"><option value="flyer"'+(s.mode==='flyer'?' selected':'')+'>Full flyer (no text overlay)</option><option value="overlay"'+(s.mode==='overlay'?' selected':'')+'>Photo with text overlay</option></select></div><div class="booking-field"><label for="gsColor">Photo treatment</label><select id="gsColor" data-field="color"><option value="color"'+(s.color==='color'?' selected':'')+'>Original color</option><option value="mono"'+(s.color==='mono'?' selected':'')+'>Black & white</option></select></div><div class="booking-field"><label for="gsLabel">Small heading</label><input id="gsLabel" data-field="label" maxlength="100" value="'+esc(s.label)+'"></div><div class="booking-field"><label for="gsDetail">Artwork description</label><input id="gsDetail" data-field="detail" maxlength="240" value="'+esc(s.detail)+'"></div><div class="booking-field full"><label for="gsImage">Image URL</label><input id="gsImage" data-field="image" value="'+esc(s.image.startsWith('data:')?'':s.image)+'" placeholder="'+(s.image.startsWith('data:')?'Uploaded image selected':'https://… or assets/…')+'"><label for="gsUpload" style="margin-top:12px">Upload flyer (JPG, PNG, WebP)</label><input id="gsUpload" type="file" accept="image/jpeg,image/png,image/webp"><button type="button" class="admin-btn-ghost" data-command="clear-image" style="margin-top:8px;align-self:flex-start">Remove image</button></div><div class="booking-field full"><strong>Information beneath the slideshow</strong><p class="admin-hint">Leave any field blank to omit it. The artwork stays independent.</p></div><div class="booking-field full"><label for="gsDetailTitle">Event / information title</label><input id="gsDetailTitle" data-field="detailTitle" maxlength="100" value="'+esc(s.detailTitle||'')+'" placeholder="Defaults to slide title"></div><div class="booking-field full"><label for="gsDescription">Detailed description</label><textarea id="gsDescription" data-field="description" maxlength="600" rows="3">'+esc(s.description||'')+'</textarea></div><div class="booking-field"><label for="gsDate">Date (Eastern)</label><input id="gsDate" type="date" data-field="date" value="'+esc(s.date||'')+'"></div><div class="booking-field"><label for="gsTime">Time (Eastern)</label><input id="gsTime" type="time" data-field="time" value="'+esc(s.time||'')+'"></div><div class="booking-field full"><label for="gsLocation">Location or online format</label><input id="gsLocation" data-field="location" maxlength="160" value="'+esc(s.location||'')+'"></div><div class="booking-field"><label for="gsAction">Button text</label><input id="gsAction" data-field="action" maxlength="100" value="'+esc(s.action)+'"></div><div class="booking-field"><label for="gsHref">Click destination (optional)</label><input id="gsHref" data-field="href" maxlength="2048" value="'+esc(s.href)+'" placeholder="events.html or https://…"></div><label class="booking-field full" style="display:flex;align-items:center;gap:8px;flex-direction:row"><input type="checkbox" data-field="visible" '+(s.visible?'checked':'')+'> Show this slide publicly</label></div><div id="gsPreview" style="position:relative;overflow:hidden;aspect-ratio:16/9;background:#171717;color:#fff;margin-top:16px;border:1px solid #444"></div><p id="gsPreviewCaption" class="admin-hint" style="text-align:center;margin:10px 0 0"></p>' : '<p class="admin-hint">No slides. Add a flyer when you have an announcement.</p>';
+    body.innerHTML='<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><strong>'+draft.slides.length+' / '+LIMIT+' slides</strong><button type="button" class="admin-btn-solid" data-command="add" '+(draft.slides.length>=LIMIT?'disabled':'')+'>+ Add Slide</button></div><div style="display:flex;gap:8px;overflow:auto;padding:12px 0">'+draft.slides.map((item,i)=>'<button type="button" class="admin-btn-ghost" data-index="'+i+'" aria-pressed="'+(selected===i)+'" style="flex:0 0 124px;white-space:normal;'+(selected===i?'outline:2px solid currentColor;':'')+'"><span style="display:block;font-size:11px;opacity:.75">Slide '+(i+1)+(item.visible?'':' · Hidden')+'</span><span style="display:block;overflow-wrap:anywhere">'+esc(item.title.replace(/\n/g,' ')||'Untitled')+'</span></button>').join('')+'</div>'+(s?'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="admin-btn-ghost" data-command="up" '+(selected===0?'disabled':'')+'>← Move earlier</button><button type="button" class="admin-btn-ghost" data-command="down" '+(selected===draft.slides.length-1?'disabled':'')+'>Move later →</button><button type="button" class="admin-btn-ghost" data-command="duplicate" '+(draft.slides.length>=LIMIT?'disabled':'')+'>Duplicate</button><button type="button" class="admin-btn-ghost" data-command="delete">Remove slide</button></div>':'')+card+programEditor()+'<div class="booking-grid" style="margin-top:22px"><label class="booking-field" style="display:flex;align-items:center;gap:8px;flex-direction:row"><input type="checkbox" data-setting="autoplay" '+(draft.autoplay?'checked':'')+'> Auto-advance slides</label><div class="booking-field"><label for="gsSeconds">Seconds per slide (3–30)</label><input id="gsSeconds" type="number" min="3" max="30" data-setting="seconds" value="'+draft.seconds+'"></div></div><p class="admin-hint" style="margin:12px 0">Saved content is public website content. Hidden slides are not displayed, but do not store private Zoom or member-only links here.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" class="admin-btn-solid" data-command="save">Save changes</button><button type="button" class="admin-btn-ghost" data-command="discard">Discard changes</button></div>';
     preview();
     if(busy) body.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=true);
   }
@@ -104,7 +143,7 @@ export function initGatherManagement({DEMO_MODE,db,firestore}){
       const title=document.createElement('strong');title.textContent=s.title;title.style.cssText='white-space:pre-line;font-size:clamp(20px,4vw,46px);line-height:1.05;font-weight:300;text-transform:uppercase;margin:10px 0';
       const detail=document.createElement('span');detail.textContent=s.detail;detail.style.fontSize='13px';cover.append(label,title,detail);display.append(cover);
     }
-    panel.querySelector('#gsPreviewCaption').textContent=s.action+(s.href?' ↗':'');
+    panel.querySelector('#gsPreviewCaption').textContent=[s.detailTitle||s.title.replace(/\n/g,' '),s.description||s.detail,s.date,s.time,s.location,s.action+(s.href?' ↗':'')].filter(Boolean).join(' · ');
   }
   function changed(){ dirty=true;status('Unsaved changes. Save when ready to publish.'); }
   function validate(){
@@ -116,10 +155,16 @@ export function initGatherManagement({DEMO_MODE,db,firestore}){
       if(s.mode==='flyer'&&!s.image.trim())throw Error('Slide '+(i+1)+': upload a flyer or select photo with text.');
       if(s.href.trim()&&!s.action.trim())throw Error('Slide '+(i+1)+': add a caption for the link.');
     }
+    for(const [i,p] of draft.programs.entries()){
+      if(!p.title.trim())throw Error('Program '+(i+1)+': enter a title.');
+      if(p.image.trim()&&!url(p.image))throw Error('Program '+(i+1)+': enter a valid image URL.');
+      if(p.mode==='direct'&&!url(p.href))throw Error('Program '+(i+1)+': enter a direct destination.');
+      for(const l of p.links){if(!l.title.trim())throw Error('Program '+(i+1)+': give each dropdown item a title.');if(l.kind==='public'&&l.href.trim()&&!url(l.href))throw Error('Program '+(i+1)+': invalid dropdown link.');}
+    }
   }
   async function save(){
     validate();
-    const next={...normalizeSettings(draft),revision:saved.revision+1,slides:draft.slides.map(normalizeSlide)};
+    const next={...normalizeSettings(draft),revision:saved.revision+1,slides:draft.slides.map(normalizeSlide),programs:normalizePrograms(draft.programs)};
     if(DEMO_MODE){
       const raw=localStorage.getItem(KEY);
       if(raw&&normalizeSettings(JSON.parse(raw)).revision!==saved.revision)throw Error('Gather was changed in another tab. Discard and reopen to reload.');
@@ -131,7 +176,7 @@ export function initGatherManagement({DEMO_MODE,db,firestore}){
         const old=current.exists()&&Array.isArray(current.data().slides)?current.data().slides:[];
         for(const item of old){if(validId(item.id)&&!next.slides.some(s=>s.id===item.id))tx.delete(slideRef(item.id));}
         for(const item of next.slides)tx.set(slideRef(item.id),{...item,updatedAt:serverTimestamp()});
-        tx.set(manifest(),{revision:next.revision,autoplay:next.autoplay,seconds:next.seconds,slides:next.slides.map(s=>({id:s.id,visible:s.visible})),updatedAt:serverTimestamp()});
+        tx.set(manifest(),{revision:next.revision,autoplay:next.autoplay,seconds:next.seconds,programs:next.programs,slides:next.slides.map(s=>({id:s.id,visible:s.visible})),updatedAt:serverTimestamp()});
       });
     }
     saved=clone(next);draft=clone(next);dirty=false;publishPublic(next);
@@ -144,6 +189,9 @@ export function initGatherManagement({DEMO_MODE,db,firestore}){
         s[el.dataset.field]=el.type==='checkbox'?el.checked:el.value;
         changed();preview();
       }
+      const p=draft.programs[selectedProgram];
+      if(el.dataset.programField&&p){p[el.dataset.programField]=el.type==='checkbox'?el.checked:el.value;changed();if(el.dataset.programField==='mode')render();}
+      if(el.dataset.linkField&&p){const l=p.links[Number(el.dataset.linkIndex)];if(l){l[el.dataset.linkField]=el.value;if(el.dataset.linkField==='kind'){if(l.kind==='member')l.href='';render();}changed();}}
       if(el.dataset.setting){draft[el.dataset.setting]=el.type==='checkbox'?el.checked:el.value;changed();}
     });
     panel.addEventListener('change',async event=>{
@@ -156,6 +204,18 @@ export function initGatherManagement({DEMO_MODE,db,firestore}){
     panel.addEventListener('click',async event=>{
       const btn=event.target.closest('button');if(!btn||busy||!ready||!draft)return;
       if(btn.dataset.index!==undefined){selected=Number(btn.dataset.index);render();return;}
+      if(btn.dataset.programIndex!==undefined){selectedProgram=Number(btn.dataset.programIndex);render();return;}
+      if(btn.dataset.programCommand){
+        const list=draft.programs,p=list[selectedProgram],c=btn.dataset.programCommand;
+        if(c==='add'&&list.length<PROGRAM_LIMIT){list.push(newProgram());selectedProgram=list.length-1;}
+        else if(c==='delete'&&p){list.splice(selectedProgram,1);selectedProgram=Math.max(0,Math.min(selectedProgram,list.length-1));}
+        else if(c==='up'&&selectedProgram>0){[list[selectedProgram-1],list[selectedProgram]]=[list[selectedProgram],list[selectedProgram-1]];selectedProgram--;}
+        else if(c==='down'&&selectedProgram<list.length-1){[list[selectedProgram+1],list[selectedProgram]]=[list[selectedProgram],list[selectedProgram+1]];selectedProgram++;}
+        else if(c==='add-link'&&p&&p.links.length<LINK_LIMIT)p.links.push({title:'New gathering',description:'',action:'View details',href:'',kind:'public'});
+        else if(c==='remove-link'&&p)p.links.splice(Number(btn.dataset.linkIndex),1);
+        else return;
+        changed();render();return;
+      }
       const cmd=btn.dataset.command;if(!cmd)return;
       if(cmd==='save'){
         if(!dirty){status('No changes to save.');return;}
@@ -189,7 +249,7 @@ export function initGatherManagement({DEMO_MODE,db,firestore}){
     wire();
     if(draft&&dirty){ready=true;render();status('Unsaved changes restored.');return;}
     ready=false;
-    try{const data=await read(true);if(seq!==serial||!mount.isConnected)return;saved=data;draft=clone(data);selected=0;ready=true;render();status('Ready to edit.');}
+    try{const data=await read(true);if(seq!==serial||!mount.isConnected)return;saved=data;draft=clone(data);selected=0;selectedProgram=0;ready=true;render();status('Ready to edit.');}
     catch(err){if(seq!==serial||!mount.isConnected)return;status('Could not load Gather. Reopen the editor to retry.');console.error('[gather] owner read failed',err);}
   }
   return {html,populate};
