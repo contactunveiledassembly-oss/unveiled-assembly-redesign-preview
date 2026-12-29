@@ -144,6 +144,49 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
 #gatherRoot .gather-event .gather-cta{grid-column:2;justify-self:start}
 }
 @media(prefers-reduced-motion:reduce){#gatherRoot *{transition:none!important}}
+
+/* Additional Gather sections: a schedule, online participation, community, and FAQ */
+#gatherRoot .gather-extra{max-width:1000px;margin:105px auto 0;padding:0 20px;overflow:visible}
+#gatherRoot #gatherOnlineTitle,#gatherRoot #gatherCommunityTitle,#gatherRoot #gatherFaqTitle{font-family:'Hanken Grotesk',Arial,sans-serif;font-weight:300;font-size:clamp(28px,3.8vw,46px);text-transform:uppercase;letter-spacing:-.01em;text-align:center;color:#f5f3ee;margin:0 0 25px;line-height:1.1}
+#gatherRoot .gather-schedule-controls{display:grid;justify-items:center;gap:15px;margin:-9px 0 28px}
+#gatherRoot .gather-schedule-range,#gatherRoot .gather-schedule-filters{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+#gatherRoot .gather-schedule-range button{padding:9px 15px;color:#a8a8a8;text-transform:uppercase;letter-spacing:.12em;font-size:11px;border-bottom:1px solid transparent}
+#gatherRoot .gather-schedule-range button[aria-pressed="true"]{color:#f5f3ee;border-color:#f5f3ee}
+#gatherRoot .gather-schedule-filters button{padding:10px 15px;border:1px solid #666;border-radius:5px;min-width:76px;min-height:40px;text-transform:uppercase;font-size:11px;letter-spacing:.07em;color:#b8b8b8;transition:background .2s,color .2s,border .2s}
+#gatherRoot .gather-schedule-filters button[aria-pressed="true"],#gatherRoot .gather-schedule-filters button:hover{background:#f5f3ee;border-color:#f5f3ee;color:#0a0a0a}
+#gatherRoot .gather-empty-schedule{border-block:1px solid #303030;padding:29px 12px;text-align:center;font-size:14px;line-height:1.5;color:#aaa}
+#gatherRoot .gather-online-photo{display:block;width:100%;max-height:440px;aspect-ratio:2.35/1;object-fit:cover;filter:grayscale(1);margin-bottom:36px}
+#gatherRoot .gather-online-copy{max-width:600px;margin:0 auto 22px;text-align:center;color:#b8b8b8;font-size:16px;font-weight:300;line-height:1.6}
+#gatherRoot .gather-online-links{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#gatherRoot .gather-online-links .gather-cta{min-width:185px}
+#gatherRoot .gather-community-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:900px;margin:auto}
+#gatherRoot .gather-community-card{display:grid;gap:12px;color:#f5f3ee;min-width:0}
+#gatherRoot .gather-community-image{display:block;overflow:hidden;background:#171717;aspect-ratio:16/10}
+#gatherRoot .gather-community-image img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1);transition:transform .6s cubic-bezier(.22,1,.36,1)}
+#gatherRoot .gather-community-card:hover img{transform:scale(1.05)}
+#gatherRoot .gather-community-label{display:flex;align-items:center;justify-content:space-between;gap:12px;text-transform:uppercase;letter-spacing:.075em;font-size:15px;font-weight:400}
+#gatherRoot .gather-community-card:hover .gather-program-circle{background:#f5f3ee;color:#000;border-color:#f5f3ee}
+#gatherRoot .gather-community-label .gather-program-circle{width:36px;height:36px}
+#gatherRoot .gather-faq-list{max-width:850px;margin:auto}
+#gatherRoot .gather-faq-item{border-top:1px solid #393939}
+#gatherRoot .gather-faq-item:last-child{border-bottom:1px solid #393939}
+#gatherRoot .gather-faq-toggle{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;min-height:67px;text-align:left;font-size:18px;font-weight:300;padding:15px 5px}
+#gatherRoot .gather-faq-toggle .gather-program-circle{width:34px;height:34px;flex:0 0 34px}
+#gatherRoot .gather-faq-toggle[aria-expanded=true] .gather-program-circle,#gatherRoot .gather-faq-toggle:hover .gather-program-circle{background:#f5f3ee;color:#000;border-color:#f5f3ee}
+#gatherRoot .gather-faq-toggle[aria-expanded=true] .gather-plus-vertical{opacity:0}
+#gatherRoot .gather-faq-answer{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .3s ease,opacity .2s ease}
+#gatherRoot .gather-faq-answer.is-open{grid-template-rows:1fr;opacity:1;visibility:visible}
+#gatherRoot .gather-faq-answer-inner{min-height:0;overflow:hidden}
+#gatherRoot .gather-faq-answer-inner>div{padding:0 48px 22px 5px;color:#aaa;font-size:15px;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:680px){
+#gatherRoot .gather-extra{margin-top:68px;padding:0 14px}
+#gatherRoot .gather-online-photo{aspect-ratio:16/9;margin-bottom:27px}
+#gatherRoot .gather-online-links .gather-cta{min-width:0;flex:1 1 130px}
+#gatherRoot .gather-community-grid{gap:14px}
+#gatherRoot .gather-community-label{font-size:12px;gap:6px}
+#gatherRoot .gather-community-label .gather-program-circle{width:30px;height:30px;flex-shrink:0}
+#gatherRoot .gather-faq-toggle{font-size:16px;min-height:62px}
+}
 </style>
 </head>
 <body data-page="gather">
@@ -205,8 +248,26 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
       <div id="gatherProgramList"></div>
     </section>
     <section class="gather-schedule" id="gatherSchedule" hidden aria-labelledby="gatherScheduleTitle">
-      <h2 class="gather-section-title" id="gatherScheduleTitle">Upcoming Events</h2>
+      <h2 class="gather-section-title" id="gatherScheduleTitle">This week at the Assembly</h2>
+      <div class="gather-schedule-controls" id="gatherScheduleControls">
+        <div class="gather-schedule-range" aria-label="Date range"><button type="button" data-gather-range="week" aria-pressed="true">Next 7 days</button><button type="button" data-gather-range="all" aria-pressed="false">All upcoming</button></div>
+        <div class="gather-schedule-filters" aria-label="Gathering format"><button type="button" data-gather-format="all" aria-pressed="true">All</button><button type="button" data-gather-format="online" aria-pressed="false">Online</button><button type="button" data-gather-format="inperson" aria-pressed="false">In person</button></div>
+      </div>
       <div id="gatherEventList"></div>
+    </section>
+    <section class="gather-extra" id="gatherOnline" hidden aria-labelledby="gatherOnlineTitle">
+      <img class="gather-online-photo" id="gatherOnlineImage" alt="" loading="lazy">
+      <h2 id="gatherOnlineTitle">Beyond the walls.</h2>
+      <div class="gather-online-copy" id="gatherOnlineCopy"></div>
+      <div class="gather-online-links" id="gatherOnlineLinks"></div>
+    </section>
+    <section class="gather-extra" id="gatherCommunity" hidden aria-labelledby="gatherCommunityTitle">
+      <h2 id="gatherCommunityTitle">Find your place.</h2>
+      <div class="gather-community-grid" id="gatherCommunityGrid"></div>
+    </section>
+    <section class="gather-extra" id="gatherFaq" hidden aria-labelledby="gatherFaqTitle">
+      <h2 id="gatherFaqTitle">Before you gather.</h2>
+      <div class="gather-faq-list" id="gatherFaqList"></div>
     </section>
     <div class="gather-info">
       <div class="gather-info-title">My Assembly</div>
@@ -223,7 +284,7 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
   const caption=document.getElementById('gatherCaption');
   const details=document.getElementById('gatherDetails'), calendar=document.getElementById('gatherCalendar');
   const directory=document.getElementById('gatherDirectory'),programList=document.getElementById('gatherProgramList'),schedule=document.getElementById('gatherSchedule'),eventList=document.getElementById('gatherEventList');
-  let currentSlides=[],programs=[],linkedSchedule=[],openProgram=null;
+  let currentSlides=[],programs=[],linkedSchedule=[],openProgram=null,extras=null,scheduleRange='week',scheduleFormat='all';
   const play=document.getElementById('gatherAutoplay');
   const controls=document.getElementById('gatherControls');
   const empty=document.getElementById('gatherEmpty');
@@ -288,19 +349,57 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
     }
   }
   function renderSchedule(){
-    const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const today=['year','month','day'].map(k=>parts.find(p=>p.type===k)?.value).join('-');
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const today=['year','month','day'].map(k=>parts.find(p=>p.type===k)?.value).join('-');
+    const last=new Date(dateParts(today).getTime()+6*86400000).toISOString().slice(0,10);
     const entries=[...currentSlides.map(s=>({...s,title:s.detailTitle||s.title.replace(/\n/g,' ')})),...programs.map(p=>({...p,program:p.mode!=='direct'?p.id:null})),...linkedSchedule];
-    const seen=new Set(),rows=entries.filter(s=>dateParts(s.date)&&s.date>=today&&s.title).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).filter(s=>{const key=s.title.toLowerCase().trim()+'|'+s.date;if(seen.has(key))return false;seen.add(key);return true;});
-    eventList.replaceChildren();schedule.hidden=!rows.length;
+    const seen=new Set(),rows=entries.filter(s=>dateParts(s.date)&&s.date>=today&&s.title&&(scheduleRange==='all'||s.date<=last)&&(scheduleFormat==='all'||s.format===scheduleFormat||s.format==='hybrid')).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).filter(s=>{const key=s.title.toLowerCase().trim()+'|'+s.date;if(seen.has(key))return false;seen.add(key);return true;});
+    eventList.replaceChildren();schedule.hidden=extras?extras.weeklyEnabled===false:!rows.length;
+    document.getElementById('gatherScheduleTitle').textContent=scheduleRange==='all'?'Upcoming events':extras?.weeklyTitle||'This week at the Assembly';
+    schedule.querySelectorAll('[data-gather-range]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gatherRange===scheduleRange)));
+    schedule.querySelectorAll('[data-gather-format]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gatherFormat===scheduleFormat)));
+    if(!rows.length){eventList.append(el('div','gather-empty-schedule',scheduleFormat==='all'?(scheduleRange==='week'?'No gatherings have been scheduled for the next seven days.':'New gathering dates will be announced here.'):'No scheduled gatherings match this filter.'));return;}
     for(const s of rows){
       const item=el('article','gather-event'),d=dateParts(s.date),day=el('div','gather-event-date');
       day.append(el('span','',new Intl.DateTimeFormat('en-US',{month:'short',timeZone:'UTC'}).format(d)),el('b','',String(d.getUTCDate())));
-      const copy=el('div');copy.append(el('div','gather-event-name',s.title),el('div','gather-event-sub',[timeText(s.time),s.location].filter(Boolean).join(' · ')));
+      const copy=el('div');copy.append(el('div','gather-event-name',s.title),el('div','gather-event-sub',[timeText(s.time),s.format==='online'?'Online':s.format==='inperson'?'In person':s.format==='hybrid'?'Online & in person':'',s.location].filter(Boolean).join(' · ')));
       item.append(day,copy);
       if(s.program)item.append(actionLink('View details','',false,()=>{toggleProgram(s.program,true);document.getElementById('gather-program-'+s.program)?.scrollIntoView({behavior:motion.matches?'auto':'smooth',block:'center'});}));
       else if(s.href)item.append(actionLink(s.action||'View event',s.href));
       eventList.append(item);
     }
+  }
+  schedule.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.gatherRange){scheduleRange=b.dataset.gatherRange;renderSchedule();}else if(b.dataset.gatherFormat){scheduleFormat=b.dataset.gatherFormat;renderSchedule();}});
+  function renderExtras(){
+    if(!extras)return;
+    const online=document.getElementById('gatherOnline'),photo=document.getElementById('gatherOnlineImage'),links=document.getElementById('gatherOnlineLinks');
+    online.hidden=extras.onlineEnabled===false;
+    document.getElementById('gatherOnlineTitle').textContent=extras.onlineTitle||'Beyond the walls.';
+    const description=document.getElementById('gatherOnlineCopy');description.textContent=extras.onlineDescription||'';description.hidden=!description.textContent;
+    photo.hidden=!extras.onlineImage;
+    if(extras.onlineImage)photo.src=extras.onlineImage;else photo.removeAttribute('src');
+    links.replaceChildren(...(extras.onlineLinks||[]).map(l=>actionLink(l.label,l.href)));
+    const community=document.getElementById('gatherCommunity'),grid=document.getElementById('gatherCommunityGrid');
+    document.getElementById('gatherCommunityTitle').textContent=extras.communityTitle||'Find your place.';
+    grid.replaceChildren();
+    for(const c of extras.communityItems||[]){
+      const a=el('a','gather-community-card');a.href=c.href;
+      if(c.image){const wrap=el('span','gather-community-image'),img=el('img');img.src=c.image;img.alt='';img.loading='lazy';wrap.append(img);a.append(wrap);}
+      const label=el('span','gather-community-label'),circle=el('span','gather-program-circle');circle.append(svg('arrow'));label.append(el('span','',c.title),circle);a.append(label);grid.append(a);
+    }
+    community.hidden=extras.communityEnabled===false||!grid.children.length;
+    const faq=document.getElementById('gatherFaq'),list=document.getElementById('gatherFaqList');
+    document.getElementById('gatherFaqTitle').textContent=extras.faqTitle||'Before you gather.';
+    list.replaceChildren();
+    for(const [i,f] of (extras.faqs||[]).entries()){
+      const item=el('article','gather-faq-item'),button=el('button','gather-faq-toggle'),circle=el('span','gather-program-circle');
+      button.type='button';button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','gather-faq-answer-'+i);
+      circle.append(svg('plus'));button.append(el('span','',f.question),circle);
+      const answer=el('div','gather-faq-answer'),inner=el('div','gather-faq-answer-inner');answer.id='gather-faq-answer-'+i;answer.setAttribute('aria-hidden','true');inner.append(el('div','',f.answer));answer.append(inner);
+      button.addEventListener('click',()=>{const next=button.getAttribute('aria-expanded')!=='true';for(const other of list.querySelectorAll('.gather-faq-toggle')){other.setAttribute('aria-expanded','false');const body=document.getElementById(other.getAttribute('aria-controls'));body.classList.remove('is-open');body.setAttribute('aria-hidden','true');}if(next){button.setAttribute('aria-expanded','true');answer.classList.add('is-open');answer.setAttribute('aria-hidden','false');}});
+      item.append(button,answer);list.append(item);
+    }
+    faq.hidden=extras.faqEnabled===false||!list.children.length;
   }
   function downloadCalendar(s){
     if(!dateParts(s.date))return;
@@ -337,7 +436,7 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
     });
     const slide=slides[index],href=slide.getAttribute('href');
     if(href)caption.href=href;else caption.removeAttribute('href');
-    const s=currentSlides[index]||{title:slide.querySelector('.flyer-title')?.textContent||'Gather with us',label:slide.querySelector('.flyer-label')?.textContent||'',detail:slide.querySelector('.flyer-detail')?.textContent||''};
+    const s=currentSlides[index]||{title:slide.querySelector('.flyer-title')?.innerText||'Gather with us',label:slide.querySelector('.flyer-label')?.textContent||'',detail:slide.querySelector('.flyer-detail')?.textContent||''};
     const title=document.getElementById('gatherDetailTitle'),kicker=document.getElementById('gatherDetailKicker'),copy=document.getElementById('gatherDetailCopy');
     title.textContent=(s.detailTitle||s.title||'Gather with us').replace(/\n/g,' ');kicker.textContent=s.label||'';kicker.hidden=!s.label;
     copy.textContent=s.description||s.detail||'';copy.hidden=!copy.textContent;
@@ -387,8 +486,8 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
     const data=event.detail;
     if(!data||!Array.isArray(data.slides))return;
     seconds=Math.max(3,Math.min(30,Number(data.seconds)||8));paused=data.autoplay===false||motion.matches;
-    currentSlides=data.slides.slice(0,10);programs=Array.isArray(data.programs)?data.programs:[];
-    track.replaceChildren(...currentSlides.map(buildSlide));initialize();renderPrograms();renderSchedule();
+    currentSlides=data.slides.slice(0,10);programs=Array.isArray(data.programs)?data.programs:[];extras=data.extras||null;
+    track.replaceChildren(...currentSlides.map(buildSlide));initialize();renderPrograms();renderSchedule();renderExtras();
   });
   window.addEventListener('ua:gather-schedule',event=>{linkedSchedule=Array.isArray(event.detail)?event.detail:[];renderSchedule();});
   initialize();
