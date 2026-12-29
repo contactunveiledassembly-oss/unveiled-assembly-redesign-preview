@@ -1,4 +1,4 @@
-import { initGatherManagement } from "./gather-system.js?v=20261228-3";
+import { initGatherManagement } from "./gather-system.js?v=20261229-2";
 const ONE_ON_ONE_DEFAULTS = {
   hero: {
     eyebrow: 'Personal Ministry', title: 'One\nOn One',
