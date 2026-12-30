@@ -1139,13 +1139,13 @@ function dialogsHtml(){
           <button type="button" class="member-nav-link active" data-member-tab="dashboard">Home</button>
           <button type="button" class="member-nav-link" data-member-tab="classes">My Learning</button>
           <button type="button" class="member-nav-link" data-member-tab="sessions">My Schedule</button>
-          <button type="button" class="member-nav-link" data-member-tab="receipts">Purchases &amp; Downloads</button>
-          <button type="button" class="member-nav-link" data-member-tab="submissions">My Submissions</button>
+          <button type="button" class="member-nav-link" data-member-tab="communities">My Communities</button>
+          <button type="button" class="member-nav-link" data-member-tab="library">My Library</button>
           <button type="button" class="member-nav-link" data-member-tab="notifications">Notifications<span class="owner-nav-count" id="memberNotifCount" hidden>0</span></button>
           <button type="button" class="member-nav-link" data-member-tab="account">My Account</button>
         </nav>
         <div class="member-topnav-account">
-          <span class="member-topnav-badge" id="memberAccountLabel">Student Account</span>
+          <span class="member-topnav-badge" id="memberAccountLabel">Member Account</span>
           <div class="member-topnav-avatar" id="memberTopnavAvatar">M</div>
           <span class="member-topnav-name" id="memberWelcomeName"></span>
         </div>
@@ -1154,9 +1154,9 @@ function dialogsHtml(){
         <select id="memberMobileNavSelect" aria-label="Member Portal navigation">
           <option value="dashboard">Home</option>
           <option value="classes">My Learning</option>
-          <option value="sessions">My Schedule / Appointments</option>
-          <option value="receipts">Purchases &amp; Downloads</option>
-          <option value="submissions">My Submissions</option>
+          <option value="sessions">My Schedule</option>
+          <option value="communities">My Communities</option>
+          <option value="library">My Library</option>
           <option value="notifications">Notifications</option>
           <option value="account">My Account</option>
         </select>
@@ -1211,8 +1211,8 @@ function dialogsHtml(){
             <span class="member-panel-label">Your Space</span>
             <div class="member-space-links">
               <button type="button" data-member-tab-link="classes"><span>01</span><strong>My Learning</strong><small>Classes, courses, tickets, and resources</small></button>
-              <button type="button" data-member-tab-link="sessions"><span>02</span><strong>My Schedule</strong><small>Appointments and one-on-one sessions</small></button>
-              <button type="button" data-member-tab-link="submissions"><span>03</span><strong>My Submissions</strong><small>Prayer requests and testimonies</small></button>
+              <button type="button" data-member-tab-link="sessions"><span>02</span><strong>My Schedule</strong><small>Appointments and registered classes</small></button>
+              <button type="button" data-member-tab-link="communities"><span>03</span><strong>My Communities</strong><small>Ministry groups and community updates</small></button>
               <button type="button" data-member-tab-link="account"><span>04</span><strong>My Account</strong><small>Profile, security, privacy, and preferences</small></button>
             </div>
           </article>
@@ -1221,7 +1221,7 @@ function dialogsHtml(){
       </div>
 
       <div data-member-panel="classes" hidden>
-        <div class="member-page-intro"><div><span class="member-page-kicker">Learning</span><h2>My Learning</h2><p>Enter your classroom, follow course progress, view tickets, and return to your study materials.</p></div><div class="member-page-stat"><strong>04</strong><span>Enrolled</span></div></div>
+        <div class="member-page-intro"><div><span class="member-page-kicker">Learning</span><h2>My Learning</h2><p>Enter your classroom, follow course progress, view tickets, and return to your study materials.</p></div><div class="member-page-stat"><strong id="memberLearningCount">00</strong><span>Enrolled</span></div></div>
         <div class="admin-tabs" id="memberClassesSubTabs" style="margin-bottom:16px">
           <button type="button" class="admin-tab active" data-member-classes-tab="upcoming">Upcoming</button>
           <button type="button" class="admin-tab" data-member-classes-tab="past">Past</button>
@@ -1230,50 +1230,56 @@ function dialogsHtml(){
       </div>
 
       <div data-member-panel="sessions" hidden>
-        <div class="member-page-intro"><div><span class="member-page-kicker">Personal Ministry</span><h2>My Schedule</h2><p>Manage upcoming one-on-one appointments and review previous sessions.</p></div><div class="member-page-stat"><strong>01</strong><span>Upcoming</span></div></div>
+        <div class="member-page-intro"><div><span class="member-page-kicker">Personal Ministry</span><h2>My Schedule</h2><p>Your one-on-one appointments and registered class dates, with links to community and event updates.</p></div><div class="member-page-stat"><strong id="memberScheduleCount">00</strong><span>Upcoming</span></div></div>
         <div class="admin-tabs" id="memberSessionsSubTabs" style="margin-bottom:16px">
           <button type="button" class="admin-tab active" data-member-sessions-tab="upcoming">Upcoming</button>
           <button type="button" class="admin-tab" data-member-sessions-tab="past">Past</button>
           <button type="button" class="admin-tab" data-member-sessions-tab="cancelled">Cancelled</button>
         </div>
-        <div id="memberSessionsList"></div>
+        <div class="admin-microlabel" style="margin:18px 0 10px">One-on-one appointments</div><div id="memberSessionsList"></div><div class="member-schedule-classes" id="memberScheduleClasses"></div>
         <div class="portal-inline-actions" style="margin-top:18px">
           <button class="portal-primary" type="button" id="memberBookNew">Book A Session</button>
+        </div><article class="member-panel member-schedule-links"><span class="member-panel-label">Other gatherings</span><p class="member-empty-note">Community meetings and public events are announced on Gather and Events.</p><div class="portal-inline-actions"><a class="portal-secondary" href="${BASE}gather.html">Gather ↗</a><a class="portal-secondary" href="${BASE}events.html">Events ↗</a></div></article>
+      </div>
+
+      <div data-member-panel="communities" hidden>
+        <div class="member-page-intro"><div><span class="member-page-kicker">Community</span><h2>My Communities</h2><p>Find fellowship, support and service opportunities alongside brothers and sisters in Christ.</p></div></div>
+        <article class="member-panel member-community-status"><span class="member-panel-label">Your memberships</span><p class="member-empty-note">Online membership tracking is not connected yet. You can explore our free communities and express interest through Get Involved. Meeting dates are announced on Gather.</p><div class="portal-inline-actions"><a class="portal-primary" href="${BASE}connect.html">Get Involved ↗</a><a class="portal-secondary" href="${BASE}gather.html">Gather ↗</a></div></article>
+        <div class="member-community-grid">
+          <article class="member-panel member-community-card"><div class="member-community-logo"><img src="${BASE}assets/gather/her-wordmark.webp" alt="H.E.R."></div><div><span class="member-page-kicker">Women's ministry</span><h3>His Expression Revealed</h3><p>Sisterhood, fellowship and support.</p><a class="portal-secondary" href="${BASE}connect.html">Explore H.E.R. ↗</a></div></article>
+          <article class="member-panel member-community-card"><div class="member-community-logo"><img src="${BASE}assets/gather/him-wordmark-slash.webp" alt="H.I.M."></div><div><span class="member-page-kicker">Men's ministry</span><h3>His Image in Men</h3><p>Brotherhood, fellowship and spiritual growth.</p><a class="portal-secondary" href="${BASE}connect.html">Explore H.I.M. ↗</a></div></article>
+          <article class="member-panel member-community-card"><div class="member-community-logo"><img src="${BASE}assets/gather/gen-u-wordmark.webp" alt="GEN U"></div><div><span class="member-page-kicker">Young adults under 35</span><h3>Generation Unveiled</h3><p>Fellowship, evangelism and outreach.</p><a class="portal-secondary" href="${BASE}connect.html">Explore GEN U ↗</a></div></article>
         </div>
       </div>
 
-      <div data-member-panel="resources" hidden>
-        <div class="member-page-intro"><div><span class="member-page-kicker">Study Library</span><h2>Notes &amp; Resources</h2><p>Your class workbooks, lesson summaries, preparation notes, and Scripture guides in one place.</p></div><div class="member-page-stat"><strong>08</strong><span>Resources</span></div></div>
-        <div id="memberResourcesList"></div>
-      </div>
-
-      <div data-member-panel="receipts" hidden>
-        <div class="member-page-intro"><div><span class="member-page-kicker">Account History</span><h2>Purchases &amp; Downloads</h2><p>Your digital library, class registrations, appointments, and receipts in one place. A paid receipt only appears when a payment is verified.</p></div><div class="member-page-stat"><strong id="memberPurchasesCount">00</strong><span>Records</span></div></div>
-        <div id="memberDigitalLibrary" class="dl-library"></div>
-        <article class="member-panel member-ledger-panel">
-          <div class="member-panel-head"><span class="member-panel-label">Transactions &amp; Confirmations</span><span class="member-ledger-note">Verified records only</span></div>
-          <div id="memberPurchasesList"></div>
-        </article>
-      </div>
-
-      <div data-member-panel="submissions" hidden>
-        <div class="member-page-intro"><div><span class="member-page-kicker">Your Ministry History</span><h2>My Submissions</h2><p>Follow prayer requests and testimonies submitted while signed in, including privacy and review status.</p></div><div class="member-page-stat"><strong id="memberSubmissionsCount">00</strong><span>Submissions</span></div></div>
-        <div class="member-submission-actions">
-          <button type="button" class="portal-primary" data-open-prayer-form>Submit Prayer Request</button>
-          <button type="button" class="portal-secondary" data-open-story-form>Share A Testimony</button>
+      <div data-member-panel="library" hidden>
+        <div class="member-page-intro"><div><span class="member-page-kicker">Your Study Library</span><h2>My Library</h2><p>Access your study materials and digital purchases, or review your payment history and confirmations.</p></div></div>
+        <div class="admin-tabs" id="memberLibraryTabs" role="tablist" style="margin-bottom:18px">
+          <button type="button" class="admin-tab active" data-member-library-tab="resources" aria-selected="true">Resources &amp; Downloads</button>
+          <button type="button" class="admin-tab" data-member-library-tab="purchases" aria-selected="false">Purchases &amp; Receipts</button>
         </div>
-        <article class="member-panel member-submissions-panel">
-          <div id="memberSubmissionsList"></div>
-        </article>
+        <div data-member-library-panel="resources">
+          <div id="memberDigitalLibrary" class="dl-library"></div>
+          <div class="member-library-class-heading"><span class="member-panel-label">Class notes &amp; resources</span></div>
+          <div id="memberResourcesList"></div>
+        </div>
+        <div data-member-library-panel="purchases" hidden>
+          <article class="member-panel member-ledger-panel">
+            <div class="member-panel-head"><span class="member-panel-label">Transactions &amp; Confirmations</span><span class="member-ledger-note"><strong id="memberPurchasesCount">00</strong> records · Paid receipts verified only</span></div>
+            <div id="memberPurchasesList"></div>
+          </article>
+        </div>
       </div>
 
       <div data-member-panel="notifications" hidden>
-        <div class="member-page-intro"><div><span class="member-page-kicker">Stay Connected</span><h2>Notifications</h2><p>Classroom updates, registration confirmations, appointment reminders, and account notices.</p></div><div class="member-page-stat"><strong id="memberNotificationHeroCount">02</strong><span>Unread</span></div></div>
+        <div class="member-page-intro"><div><span class="member-page-kicker">Stay Connected</span><h2>Notifications</h2><p>Classroom updates, registration confirmations, appointment reminders, community updates and account notices.</p></div><div class="member-page-stat"><strong id="memberNotificationHeroCount">02</strong><span>Unread</span></div></div>
         <div class="member-notification-tools">
           <div class="admin-tabs" id="memberNotificationFilters" role="tablist">
             <button type="button" class="admin-tab active" data-member-notification-filter="all">All</button>
             <button type="button" class="admin-tab" data-member-notification-filter="classes">Classes</button>
             <button type="button" class="admin-tab" data-member-notification-filter="appointments">Appointments</button>
+            <button type="button" class="admin-tab" data-member-notification-filter="communities">Communities</button>
+            <button type="button" class="admin-tab" data-member-notification-filter="events">Events</button>
             <button type="button" class="admin-tab" data-member-notification-filter="account">Account</button>
           </div>
           <button type="button" class="admin-btn-ghost" id="memberNotificationsMarkAll">Mark All Read</button>
@@ -9074,16 +9080,26 @@ async function cancelOwnBooking(bookingId, slotId){
    admin-controlled classEnrollments collection; demo mode uses the
    matching confirmed sample-registration state.
    ================================================================= */
+function showMemberLibraryTab(name){
+  const mode = name === "purchases" ? "purchases" : "resources";
+  document.querySelectorAll("[data-member-library-tab]").forEach(b=>{const active=b.dataset.memberLibraryTab===mode;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active));});
+  document.querySelectorAll("[data-member-library-panel]").forEach(p=>{p.hidden=p.dataset.memberLibraryPanel!==mode;});
+  if(mode==="resources") renderMemberResourcesList();
+  renderMemberPurchases();
+}
+document.getElementById("memberLibraryTabs")?.addEventListener("click",e=>{const btn=e.target.closest("[data-member-library-tab]");if(btn)showMemberLibraryTab(btn.dataset.memberLibraryTab);});
 function showMemberTab(name){
+  const libraryMode=name==="receipts"?"purchases":"resources";
+  if(name==="receipts"||name==="resources") name="library";
+  if(name==="submissions") name="dashboard";
+  if(!["dashboard","classes","sessions","communities","library","notifications","account"].includes(name)) name="dashboard";
   document.querySelectorAll('#memberTabs .member-nav-link').forEach(b => b.classList.toggle('active', b.dataset.memberTab === name));
   document.querySelectorAll('[data-member-panel]').forEach(p => { p.hidden = p.dataset.memberPanel !== name; });
   const mobileSelect = document.getElementById('memberMobileNavSelect');
   if(mobileSelect) mobileSelect.value = name;
   if(name === 'classes') renderMemberClassesList();
   if(name === 'sessions') renderMemberSessionsList();
-  if(name === 'resources') renderMemberResourcesList();
-  if(name === 'receipts') renderMemberPurchases();
-  if(name === 'submissions') renderMemberSubmissions();
+  if(name === 'library') showMemberLibraryTab(libraryMode);
   if(name === 'notifications') renderMemberNotifications();
   if(name === 'account'){
     document.getElementById('memberAccountPreviewLocked').hidden = !ownerPreviewActive;
@@ -9136,6 +9152,7 @@ function renderMemberNextClassCard(){
   const upcoming = myTeachingRegistrations()
     .filter(r => r.status !== 'cancelled' && r.teachingDate >= today)
     .sort((a, b) => (a.teachingDate + (TEACHINGS[a.teachingId]?.startTime || '')).localeCompare(b.teachingDate + (TEACHINGS[b.teachingId]?.startTime || '')))[0];
+  card.classList.toggle('member-panel-empty',!upcoming);
   if(!upcoming){
     card.innerHTML = '<span class="portal-label">Coming Up</span><p style="color:#d7d7d7">You\'re not registered for an upcoming class yet.</p>' +
       '<div class="portal-inline-actions"><a class="portal-primary" href="teachings.html">Browse Teachings</a></div>';
@@ -9173,6 +9190,7 @@ function renderMemberNextSessionCard(){
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = myBookings().filter(b => b.status !== 'cancelled' && b.status !== 'declined' && b.date >= today)
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+  card.classList.toggle('member-panel-empty',!upcoming);
   if(!upcoming){
     card.innerHTML = '<span class="portal-label">Next One-on-One</span><p style="color:#d7d7d7">No upcoming session booked.</p>' +
       '<div class="portal-inline-actions"><button class="portal-primary" type="button" id="memberNextSessionBookBtn">Book A Session</button></div>';
@@ -9202,6 +9220,7 @@ function renderMemberDigitalTicket(){
   const upcoming = myTeachingRegistrations()
     .filter(r => registrationGrantsClassroomAccess(r) && r.teachingDate >= today)
     .sort((a, b) => (a.teachingDate + (TEACHINGS[a.teachingId] ? TEACHINGS[a.teachingId].startTime : '')).localeCompare(b.teachingDate + (TEACHINGS[b.teachingId] ? TEACHINGS[b.teachingId].startTime : '')))[0];
+  card.classList.toggle('member-panel-empty',!upcoming);
   if(!upcoming){
     card.innerHTML = '<span class="member-panel-label">Digital Ticket</span><p class="member-empty-note">Your ticket will appear after registration is confirmed.</p>';
     return;
@@ -9265,6 +9284,7 @@ function renderMemberBookedClassesCompact(){
   const upcoming = myTeachingRegistrations().filter(r => r.status !== 'cancelled' && r.teachingDate >= today)
     .sort((a, b) => (a.teachingDate + (TEACHINGS[a.teachingId] ? TEACHINGS[a.teachingId].startTime : '')).localeCompare(b.teachingDate + (TEACHINGS[b.teachingId] ? TEACHINGS[b.teachingId].startTime : '')));
   const rest = upcoming.slice(1);
+  wrap.closest('.member-panel')?.classList.toggle('member-panel-empty',rest.length===0);
   wrap.innerHTML = rest.length === 0
     ? '<p class="member-empty-note">No other booked classes right now.</p>'
     : rest.map(memberBookedClassCompactRowHtml).join('');
@@ -9301,6 +9321,7 @@ function renderMemberResourcesSummary(){
   const flat = [];
   memberResourceGroups().forEach(g => g.items.forEach(item => flat.push({ item, t: g.t })));
   const top = flat.slice(0, 4);
+  wrap.closest('.member-panel')?.classList.toggle('member-panel-empty',top.length===0);
   wrap.innerHTML = top.length === 0
     ? '<p class="member-empty-note">NO RESOURCES AVAILABLE YET<br><span>Resources connected to your classes will appear here.</span></p>'
     : top.map(x => memberResourceItemRowHtml(x.item, x.t)).join('');
@@ -9327,6 +9348,7 @@ function renderMemberRecentUpdates(){
   const wrap = document.getElementById('memberRecentUpdates');
   if(!wrap || !currentUser) return;
   const recent = memberNotificationsForCurrent().slice(0, 5);
+  wrap.closest('.member-panel')?.classList.toggle('member-panel-empty',recent.length===0);
   wrap.innerHTML = recent.length === 0
     ? '<p style="color:#656565">Nothing new yet.</p>'
     : recent.map(n => '<div class="portal-row"><div><strong>' + escapeHtml(n.title) + '</strong><small>' + escapeHtml(n.detail) + '</small></div></div>').join('');
@@ -9437,6 +9459,8 @@ function memberClassRowHtml(r){
 function renderMemberClassesList(){
   const wrap = document.getElementById('memberClassesList');
   if(!wrap) return;
+  const enrolledCount = document.getElementById('memberLearningCount');
+  if(enrolledCount) enrolledCount.textContent=String(new Set(myTeachingRegistrations().filter(registrationGrantsClassroomAccess).map(r=>r.teachingId)).size).padStart(2,'0');
   const activeTab = document.querySelector('#memberClassesSubTabs .admin-tab.active');
   const mode = activeTab ? activeTab.dataset.memberClassesTab : 'upcoming';
   const today = new Date().toISOString().slice(0, 10);
@@ -9526,6 +9550,17 @@ function renderMemberSessionsList(){
   wrap.innerHTML = rows.length === 0
     ? '<p style="color:var(--stone)">No ' + mode + ' sessions.</p>'
     : rows.map(b => memberSessionRowHtml(b, today)).join('');
+  renderMemberScheduledClasses(mode);
+}
+function renderMemberScheduledClasses(mode){
+  const wrap=document.getElementById('memberScheduleClasses');if(!wrap)return;
+  const seen=new Set(),sessions=[];const now=Date.now();
+  myTeachingRegistrations().filter(registrationGrantsClassroomAccess).forEach(r=>{if(seen.has(r.teachingId))return;seen.add(r.teachingId);const t=TEACHINGS[r.teachingId];if(!t)return;teachingSessionsFor(t).forEach(s=>sessions.push({t,s,teachingId:r.teachingId}));});
+  const upcoming=sessions.filter(x=>x.s.status!=='cancelled'&&x.s.startsAt>=now);
+  const bookedUpcoming=myBookings().filter(b=>!['cancelled','declined'].includes(b.status)&&b.date>=new Date().toISOString().slice(0,10));
+  const count=document.getElementById('memberScheduleCount');if(count)count.textContent=String(bookedUpcoming.length+upcoming.length).padStart(2,'0');
+  const visible=sessions.filter(({s})=>mode==='cancelled'?s.status==='cancelled':s.status!=='cancelled'&&(mode==='upcoming'?s.startsAt>=now:s.startsAt<now)).sort((a,b)=>mode==='past'?b.s.startsAt-a.s.startsAt:a.s.startsAt-b.s.startsAt);
+  wrap.innerHTML='<div class="admin-microlabel" style="margin:24px 0 10px">Registered class sessions</div>'+(visible.length?visible.map(({t,s,teachingId})=>'<article class="portal-panel member-schedule-class"><div><strong>'+escapeHtml(t.title||'Class')+'</strong><p class="member-record-meta">'+escapeHtml(teachingSessionWhen(s))+(s.status==='cancelled'?' · Cancelled':'')+'</p></div><button type="button" class="portal-secondary" data-member-view-classroom="'+escapeHtml(teachingId)+'">Open Classroom</button></article>').join(''):'<p class="member-empty-note">No '+mode+' registered class sessions.</p>');
 }
 // .member-reschedule-booking only renders inside the 2-hour self-
 // service window (see memberSessionRowHtml) — reschedule there means
@@ -9656,6 +9691,8 @@ function renderMemberSubmissions(){
 let memberNotificationFilter = 'all';
 function memberNotificationCategory(n){
   const type = String(n.type || '').toLowerCase();
+  if(type.includes('community') || type.includes('membership')) return 'communities';
+  if(type.includes('event')) return 'events';
   if(type.includes('registration') || type.includes('class') || type.includes('resource') || type.includes('announcement')) return 'classes';
   if(type.includes('session') || type.includes('booking') || type.includes('reminder')) return 'appointments';
   return 'account';
@@ -9688,7 +9725,7 @@ function renderMemberNotifications(){
     ? mine
     : mine.filter(n => memberNotificationCategory(n) === memberNotificationFilter);
   wrap.innerHTML = visible.length === 0
-    ? '<div class="member-empty-state"><strong>No notifications here.</strong><span>New class, appointment, and account updates will appear as they are created.</span></div>'
+    ? '<div class="member-empty-state"><strong>No notifications here.</strong><span>Class, appointment, community, event and account updates will appear here when available.</span></div>'
     : visible.map(memberNotificationRowHtml).join('');
 }
 document.getElementById('memberNotificationsList').addEventListener('click', async event => {
@@ -9755,7 +9792,6 @@ function renderMemberDashboardPanels(){
   renderMemberResourcesSummary();
   renderMemberWaitlistOfferCard();
   renderMemberPurchases();
-  renderMemberSubmissions();
   renderMemberNotifications();
   if(memberWaitlistCountdownTimer) clearInterval(memberWaitlistCountdownTimer);
   memberWaitlistCountdownTimer = setInterval(renderMemberWaitlistOfferCard, 1000);
@@ -16573,7 +16609,7 @@ onAuthStateChanged(auth, async (user) => {
       ]);
     }
     document.getElementById('memberWelcomeName').textContent = currentProfile.name ? currentProfile.name.split(' ')[0] : '';
-    document.getElementById('memberAccountLabel').textContent = currentProfile.role === 'admin' ? 'Admin Account' : 'Student Account';
+    document.getElementById('memberAccountLabel').textContent = currentProfile.role === 'admin' ? 'Admin Account' : 'Member Account';
     updateAccountSettingsDisplay('member');
     updateAccountSettingsDisplay('owner');
     setAccountControlLabel(currentProfile.role === 'admin' ? 'Ministry' : 'My Account');

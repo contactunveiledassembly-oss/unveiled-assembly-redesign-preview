@@ -1709,9 +1709,9 @@ body[data-shop-detail="true"] .shop-detail-page{
 [data-portal-view="member"] .member-record-sub{display:block;margin-top:4px;font-size:10px;letter-spacing:.16em;text-transform:uppercase}
 [data-portal-view="member"] .member-record-meta{font-size:12px;margin:18px 0 8px}
 [data-portal-view="member"] .member-record-actions .portal-secondary{border-radius:30px;text-transform:none;letter-spacing:0;font-size:10px!important;padding:0 16px!important}
-[data-member-panel="resources"] #memberResourcesList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-[data-member-panel="resources"] .member-resource-group{margin:0;padding:22px;border:1px solid var(--line-dark);border-radius:12px;background:var(--panel)}
-[data-member-panel="resources"] .member-resource-group-title{font-size:12px;color:var(--ivory);padding-bottom:14px;margin-bottom:4px}
+[data-member-panel="library"] #memberResourcesList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+[data-member-panel="library"] .member-resource-group{margin:0;padding:22px;border:1px solid var(--line-dark);border-radius:12px;background:var(--panel)}
+[data-member-panel="library"] .member-resource-group-title{font-size:12px;color:var(--ivory);padding-bottom:14px;margin-bottom:4px}
 [data-member-panel="notifications"]>.member-panel{max-width:none;border-radius:12px;padding:10px 24px}
 [data-member-panel="notifications"] .portal-row{min-height:76px;align-items:center;padding:16px 4px}
 [data-member-panel="notifications"] .portal-row strong{font-size:14px;font-weight:500;color:var(--ivory)}
@@ -1721,7 +1721,7 @@ body[data-shop-detail="true"] .shop-detail-page{
 @media(max-width:700px){
   .member-page-intro{align-items:flex-start}.member-page-stat{display:none}
   [data-portal-view="member"] .member-record-card{grid-template-columns:1fr}.member-record-art{min-height:145px}
-  [data-member-panel="resources"] #memberResourcesList{grid-template-columns:1fr}
+  [data-member-panel="library"] #memberResourcesList{grid-template-columns:1fr}
 }
 
 /* Exact owner-supplied UA identity mark. The transparent PNG now used
@@ -3651,7 +3651,7 @@ body[data-page="give"] .gv-donate-panel{padding:78px 6vw}.gv-donate-image .give-
 .member-empty-state{padding:36px 12px;text-align:center;color:var(--stone)}
 .member-empty-state strong{display:block;font:500 16px var(--sans);color:var(--ivory);margin-bottom:8px}
 .member-empty-state span{display:block;font-size:11px;line-height:1.6}
-[data-member-panel="receipts"],[data-member-panel="submissions"],[data-member-panel="notifications"],[data-member-panel="account"],[data-member-panel="classes"],[data-member-panel="sessions"],[data-member-panel="resources"]{padding-bottom:44px}
+[data-member-panel="receipts"],[data-member-panel="submissions"],[data-member-panel="notifications"],[data-member-panel="account"],[data-member-panel="classes"],[data-member-panel="sessions"],[data-member-panel="library"]{padding-bottom:44px}
 @media(max-width:1180px){
   .member-topnav-links{justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
   .member-topnav-links::-webkit-scrollbar{display:none}
@@ -5789,3 +5789,11 @@ html:not(#_ua) body .tp-wrap .tp-block-title{font-size:var(--text-h4);margin:0 0
 .tp-leave-dialog .tp-note{margin:0 0 12px}
 .tp-leave-refund{padding:10px 12px;border:1px solid #3a3a3a;color:#d8d8d8 !important}
 .tp-leave-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+
+/* Member portal: preserve the existing visual identity and compact empty cards. */
+.member-dash-grid .member-panel.member-panel-empty{min-height:138px}
+.member-dash-grid:has(.member-session-panel.member-panel-empty):has(.member-updates-panel.member-panel-empty) .member-quote-panel{min-height:150px}
+.member-dash-grid .member-panel-empty .portal-inline-actions{margin-top:12px}
+.member-community-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.member-community-card{padding:0;overflow:hidden}.member-community-card>div:last-child{padding:20px}.member-community-card h3{font-family:var(--sans);font-size:20px;font-weight:400;line-height:1.3;margin:10px 0}.member-community-card p{color:var(--stone);font-size:13px;line-height:1.6;margin-bottom:16px}.member-community-logo{aspect-ratio:1.55;background:#000;overflow:hidden;display:grid;place-items:center}.member-community-logo img{width:100%;height:100%;object-fit:contain;max-height:200px}.member-community-status p{margin:12px 0}.member-library-class-heading{margin:28px 0 14px}.member-schedule-class{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:10px}.member-schedule-links{margin-top:22px}.member-schedule-links p{margin:12px 0}.member-schedule-class p{margin:6px 0 0}
+@media(max-width:780px){.member-community-grid{grid-template-columns:1fr}.member-dash-grid .member-panel.member-panel-empty{min-height:0}.member-schedule-class{flex-wrap:wrap}}
