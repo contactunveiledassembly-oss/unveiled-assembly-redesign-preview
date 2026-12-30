@@ -638,7 +638,7 @@ export function initSiteManagement(context){
     { name: 'Beliefs', key: 'beliefs', visKey: 'beliefs', html: beliefsEditorHtml, populate: populateBeliefsEditor, previewUrl: 'beliefs.html' },
     { name: 'Give', key: 'give', visKey: 'give', html: giveEditorHtml, populate: populateGiveEditor, previewUrl: 'give.html' },
     { name: 'Teaching Page', key: null, visKey: 'teachings', previewUrl: 'teachings.html' }, { name: 'Prayer Page', key: null, visKey: 'prayer', previewUrl: 'prayer.html' }, { name: 'Our Story', key: null, visKey: 'story', previewUrl: 'story.html' },
-    { name: 'Gather', key: 'gather', visKey: 'gather', html: gatherManagement.html, populate: gatherManagement.populate, previewUrl: 'gather.html' }, { name: 'Connect', key: null, visKey: 'connect', previewUrl: 'connect.html' },
+    { name: 'Gather', key: 'gather', visKey: 'gather', html: gatherManagement.html, populate: gatherManagement.populate, previewUrl: 'gather.html' }, { name: 'Get Involved', key: null, visKey: 'connect', previewUrl: 'connect.html' },
     { name: 'Shop', key: null, visKey: 'shop', previewUrl: 'shop/' }, { name: 'Navigation', key: null }, { name: 'Footer', key: null }
   ];
   // Owner-facing "is this page on or off" switch — independent of whether

@@ -29,7 +29,7 @@ import {
   getDocs, updateDoc, deleteDoc, serverTimestamp, runTransaction, orderBy, limit, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-functions.js";
-import { initSiteManagement } from "./site-management.js?v=gather-20261229-3";
+import { initSiteManagement } from "./site-management.js?v=connect-20261230-1";
 import * as TeachingCore from "./teaching-platform.js?v=tp-20261201";
 import { initEventsSystem } from "./events-system.js?v=5";
 import { initOwnerSimulation } from "./owner-simulation.js?v=2";
@@ -552,7 +552,7 @@ const NAV_LINKS = [
   // Prayer lives in Connect's dropdown rather than the top row; it stays
   // in this list so page visibility and current-page marking still see it.
   { page: 'prayer', href: 'prayer.html', label: 'Prayer', parent: 'connect' },
-  { page: 'connect', href: 'connect.html', label: 'Connect' },
+  { page: 'connect', href: 'connect.html', label: 'Get Involved', groupLabel: 'Connect' },
   { page: 'give', href: 'give.html', label: 'Give' },
   { page: 'shop', href: 'shop/', label: 'Shop' },
 ];
@@ -658,7 +658,7 @@ function navHtml(){
     // Second-level menu: hover or click the parent to open it; the
     // parent's own page is the first item inside.
     return `<div class="nav-group" data-nav-group="${l.page}">` +
-      `<button class="nav-group-toggle" type="button" aria-expanded="false" aria-controls="navSub-${l.page}">${l.label}</button>` +
+      `<button class="nav-group-toggle" type="button" aria-expanded="false" aria-controls="navSub-${l.page}">${l.groupLabel || l.label}</button>` +
       `<div class="nav-sub" id="navSub-${l.page}">${[l, ...children].map(linkHtml).join('')}</div></div>`;
   }).join('');
   return `
@@ -705,7 +705,7 @@ function footerHtml(){
         <a href="${BASE}beliefs.html">Beliefs</a>
         <a href="${BASE}events.html" data-events-nav-link>Events</a>
         <a href="${BASE}prayer.html">Prayer</a>
-        <a href="${BASE}connect.html">Contact</a>
+        <a href="${BASE}connect.html">Get Involved</a>
         <a href="${BASE}shop/">Shop</a>
         <a href="https://www.instagram.com/unveiledassembly?igsi=Y2RhZXdmcTRneHJn&amp;utm_source=qr" target="_blank" rel="noopener noreferrer">Instagram</a>
       </div>

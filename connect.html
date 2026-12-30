@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Connect with The Unveiled Assembly of Christ Jesus — contact, ministry inquiries, and ways to join the community." />
-  <title>Connect | The Unveiled Assembly</title>
+  <meta name="description" content="Join a ministry community, serve, request community support, or contact The Unveiled Assembly of Christ Jesus." />
+  <title>Get Involved | The Unveiled Assembly</title>
   <link rel="icon" type="image/png" href="assets/ua-logo-tight.png" />
   <meta name="theme-color" content="#0a0a0a" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,46 +15,21 @@
 <body data-page="connect">
   <div class="grain"></div>
 
+  <style>
+    .involved-section{padding:56px 5vw}
+    .involved-section .section-inner{max-width:900px}
+    .involved-row{width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line-dark);cursor:pointer;color:inherit;font:inherit}
+    .involved-row-copy{display:flex;flex-direction:column;gap:8px;flex:1}
+    .involved-description{font-size:15px;line-height:1.5;color:var(--stone);max-width:670px}
+    .involved-intro{color:var(--stone);line-height:1.7;max-width:640px;margin:12px 0 30px}
+    .involved-row:focus-visible{outline:1px solid currentColor;outline-offset:5px}
+  </style>
   <header class="inner-hero">
-    <div class="ghost-word" style="top:10px;right:-2vw">Connect</div>
-    <div class="eyebrow reveal">Reach The Assembly</div>
-    <h1 class="display reveal">Let's<br>Connect.</h1>
-    <p class="hero-sub reveal">Questions, ministry inquiries, prayer requests, testimonies, or simply wanting to join the community — this is the place to start.</p>
+    <div class="ghost-word" style="top:10px;right:-2vw">Belong</div>
+    <div class="eyebrow reveal">The Unveiled Assembly</div>
+    <h1 class="display reveal">Get<br>Involved.</h1>
+    <p class="hero-sub reveal">Find your place in the Assembly. Join a community, serve others, ask about support, or reach out to the ministry.</p>
   </header>
-
-  <!-- Gateway into the community: The Gathering + Instagram. Reuses the
-       existing .feature-card pattern (same one the homepage uses for
-       "Upcoming Class") for visual consistency — no new layout system
-       introduced. This is a first, additive pass per the owner's
-       instruction not to fully redesign Connect yet. -->
-  <section style="padding-top:70px">
-    <div class="section-inner">
-      <div class="feature-card reveal">
-        <div class="feature-card-visual" aria-hidden="true"></div>
-        <div class="feature-card-body">
-          <div class="eyebrow">The Gathering</div>
-          <h3>Come Closer.</h3>
-          <p>Intimate gatherings, prayer, teaching, and worship — honest spiritual formation with the people of The Assembly. This is where community actually happens.</p>
-          <a class="btn fill" href="gather.html">Explore Gathering →</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Instagram: the real handle and Follow link only. A live feed is a
-       future integration (see PROJECT-CONTEXT.md); no placeholder tiles
-       are shown to visitors in the meantime. -->
-  <section style="padding-top:70px;padding-bottom:20px">
-    <div class="section-inner">
-      <div class="reveal" style="display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap">
-        <div>
-          <div class="eyebrow" style="margin-bottom:10px">Follow Along</div>
-          <h3 class="serif-heading">@unveiledassembly</h3>
-        </div>
-        <a class="btn" href="https://www.instagram.com/unveiledassembly?igsi=Y2RhZXdmcTRneHJn&amp;utm_source=qr" target="_blank" rel="noopener noreferrer">Follow on Instagram →</a>
-      </div>
-    </div>
-  </section>
 
   <section id="community-contact" hidden style="padding-top:60px;scroll-margin-top:100px">
     <div class="section-inner" style="max-width:820px">
@@ -64,46 +39,52 @@
       <a class="btn fill" id="communityContactEmail" href="mailto:contactunveiledassembly@gmail.com">Email the Assembly ↗</a>
     </div>
   </section>
-  <section id="prayer-request" style="padding-top:60px">
-    <div class="discover-list reveal">
-      <button class="discover-row" type="button" id="connectOpenPrayer" style="width:100%;text-align:left;border:0;background:none;cursor:pointer">
-        <span class="discover-num">01</span>
-        <span class="discover-label serif-heading">Prayer Requests &amp; General Questions</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 17L17 7M17 7H8M17 7v9"/></svg>
-      </button>
-      <button class="discover-row" type="button" id="connectOpenStoryForm" style="width:100%;text-align:left;border:0;background:none;cursor:pointer">
-        <span class="discover-num">02</span>
-        <span class="discover-label serif-heading">Share A Testimony</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 17L17 7M17 7H8M17 7v9"/></svg>
-      </button>
-      <button class="discover-row" type="button" id="connectOpenPortal" style="width:100%;text-align:left;border:0;background:none;cursor:pointer">
-        <span class="discover-num">03</span>
-        <span class="discover-label serif-heading">Join The Community</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 17L17 7M17 7H8M17 7v9"/></svg>
-      </button>
-      <a class="discover-row" href="https://www.instagram.com/unveiledassembly?igsi=Y2RhZXdmcTRneHJn&amp;utm_source=qr" target="_blank" rel="noopener noreferrer">
-        <span class="discover-num">04</span>
-        <span class="discover-label serif-heading">Instagram</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 17L17 7M17 7H8M17 7v9"/></svg>
-      </a>
-      <a class="discover-row" href="mailto:contactunveiledassembly@gmail.com">
-        <span class="discover-num">05</span>
-        <span class="discover-label serif-heading">Email</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 17L17 7M17 7H8M17 7v9"/></svg>
-      </a>
+
+  <section class="involved-section" id="belong">
+    <div class="section-inner reveal">
+      <h2 class="display">Belong.</h2>
+      <p class="involved-intro">Express your interest in one of our ministry communities. Visit <a href="gather.html#communities" style="text-decoration:underline">Gather</a> to learn more about each group and its upcoming gatherings.</p>
+      <div class="discover-list">
+        <a class="discover-row involved-row" href="connect.html?community=her&amp;intent=join#community-contact"><span class="involved-row-copy"><span class="discover-label serif-heading">H.E.R.</span><span class="involved-description">His Expression Revealed · Women's community</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 17L17 7M17 7H8M17 7v9"/></svg></a>
+        <a class="discover-row involved-row" href="connect.html?community=him&amp;intent=join#community-contact"><span class="involved-row-copy"><span class="discover-label serif-heading">H.I.M.</span><span class="involved-description">His Image in Men · Men's community</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 17L17 7M17 7H8M17 7v9"/></svg></a>
+        <a class="discover-row involved-row" href="connect.html?community=gen-u&amp;intent=join#community-contact"><span class="involved-row-copy"><span class="discover-label serif-heading">GEN U</span><span class="involved-description">Generation Unveiled · Young adults under 35, evangelism and outreach</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 17L17 7M17 7H8M17 7v9"/></svg></a>
+        <button type="button" class="discover-row involved-row" id="connectOpenPortal"><span class="involved-row-copy"><span class="discover-label serif-heading">Member Portal</span><span class="involved-description">Sign in or create an account with the Assembly.</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 17L17 7M17 7H8M17 7v9"/></svg></button>
+      </div>
     </div>
   </section>
-
+  <section class="involved-section" id="serve">
+    <div class="section-inner reveal">
+      <h2 class="display">Serve.</h2>
+      <p class="involved-intro">Get involved in outreach, food drives, community initiatives and other opportunities to serve.</p>
+      <a class="btn" href="mailto:contactunveiledassembly@gmail.com?subject=Volunteer%20and%20Outreach%20Interest">Express Interest ↗</a>
+    </div>
+  </section>
+  <section class="involved-section" id="care">
+    <div class="section-inner reveal">
+      <h2 class="display">Assembly Care.</h2>
+      <p class="involved-intro">If you are a single parent, young person or someone facing hardship, reach out to ask about available community support. Assistance depends on available resources. Please avoid sharing sensitive personal or financial information in your initial email.</p>
+      <a class="btn" href="mailto:contactunveiledassembly@gmail.com?subject=Community%20Support%20Inquiry">Ask About Support ↗</a>
+    </div>
+  </section>
+  <section class="involved-section" id="contact">
+    <div class="section-inner reveal">
+      <h2 class="display">Reach Out.</h2>
+      <p class="involved-intro">For general questions, ministry inquiries and ways to connect with the Assembly.</p>
+      <div class="discover-list">
+        <a class="discover-row involved-row" href="mailto:contactunveiledassembly@gmail.com"><span class="involved-row-copy"><span class="discover-label serif-heading">Email the Assembly</span><span class="involved-description">contactunveiledassembly@gmail.com</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 17L17 7M17 7H8M17 7v9"/></svg></a>
+        <a class="discover-row involved-row" href="https://www.instagram.com/unveiledassembly?igsi=Y2RhZXdmcTRneHJn&amp;utm_source=qr"><span class="involved-row-copy"><span class="discover-label serif-heading">Instagram</span><span class="involved-description">@unveiledassembly</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 17L17 7M17 7H8M17 7v9"/></svg></a>
+      </div>
+    </div>
+  </section>
   <script>
   (()=>{const q=new URLSearchParams(location.search),names={her:'H.E.R.',him:'H.I.M.','gen-u':'GEN U'};const name=Object.hasOwn(names,q.get('community'))?names[q.get('community')]:'';const intent=q.get('intent');if(!name||!['join','support','serve'].includes(intent))return;const section=document.getElementById('community-contact');document.getElementById('communityContactLabel').textContent=name;const title=intent==='support'?'Request community support':intent==='serve'?'Get involved':'Join the community';document.getElementById('communityContactTitle').textContent=title;document.getElementById('communityContactCopy').textContent=intent==='support'?'Contact the Assembly to ask about available assistance. You do not need to share financial or sensitive personal details in your initial email. Assistance is subject to availability.':'Send us a message to express your interest in '+name+'. We will share participation details as they become available.';document.getElementById('communityContactEmail').href='mailto:contactunveiledassembly@gmail.com?subject='+encodeURIComponent(name+' | '+title);section.hidden=false;if(location.hash==='#community-contact')requestAnimationFrame(()=>section.scrollIntoView({block:'start'}));})();
   </script>
-  <script type="module" src="app.js?v=tp-20261204"></script>
+
+  <script>if(location.hash === '#prayer-request') location.replace('prayer.html#request');</script>
+  <script type="module" src="app.js?v=connect-20261230-1"></script>
   <script type="module">
-    document.getElementById('connectOpenStoryForm').addEventListener('click', () => {
-      document.getElementById('storyDialog').showModal();
-    });
     document.getElementById('connectOpenPortal').addEventListener('click', () => {
-      document.getElementById('navMemberPortal').click();
+      document.getElementById('navMemberPortal')?.click();
     });
   </script>
 </body>

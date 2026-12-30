@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Prayer requests, community prayer, and one-on-one ministry sessions with The Unveiled Assembly of Christ Jesus." />
+  <meta name="description" content="Prayer requests, testimonies, praise reports and community prayer with The Unveiled Assembly of Christ Jesus." />
   <title>Prayer | The Unveiled Assembly</title>
   <link rel="icon" type="image/png" href="assets/ua-logo-tight.png" />
   <meta name="theme-color" content="#0a0a0a" />
@@ -20,23 +20,20 @@
     <div class="cta-band-inner reveal">
       <div class="eyebrow" style="margin-bottom:22px">You Do Not Have To Carry It Alone</div>
       <h1 class="display">Let Us Stand<br>With You.</h1>
-      <p>Bring what is on your heart. Submit a prayer request, join us in corporate prayer, or reserve a focused one-on-one ministry session for clarity, prayer, and direction.</p>
+      <p>Bring what is on your heart. Let us pray with you, share what God has done in your life, or join the Assembly in corporate prayer.</p>
       <div class="cta-row">
         <button class="btn fill" id="prayerOpenRequest" type="button">Request Prayer</button>
-        <button class="btn book-session" type="button" data-service="30-minute">Book A Session</button>
+        <button class="btn" type="button" data-open-story-form>Share A Testimony</button>
       </div>
     </div>
   </header>
 
-  <section>
+  <section id="testimony">
     <div class="section-inner">
-      <div class="eyebrow reveal" style="margin-bottom:24px">One-on-One Ministry</div>
-      <h2 class="display reveal" style="margin-bottom:40px">Reserve A Session.</h2>
-      <p class="reveal" style="max-width:600px;color:var(--stone);line-height:1.8;margin-bottom:30px">Book directly through the site — real availability, held for you until confirmed by The Assembly.</p>
-      <div class="session-links reveal">
-        <button class="btn book-session" type="button" data-service="30-minute">30-Minute One-on-One</button>
-        <button class="btn book-session" type="button" data-service="15-minute">15-Minute One-on-One</button>
-      </div>
+      <div class="eyebrow reveal" style="margin-bottom:24px">Testimonies &amp; Praise Reports</div>
+      <h2 class="display reveal" style="margin-bottom:24px">Tell Us Your Story.</h2>
+      <p class="reveal" style="max-width:600px;color:var(--stone);line-height:1.8;margin-bottom:30px">Whether it is an answered prayer, a breakthrough or something God has done in your life, we would love to hear your testimony. Your submission is reviewed before anything is shared publicly.</p>
+      <button class="btn fill reveal" id="openStoryForm" type="button">Share Your Testimony</button>
     </div>
   </section>
 
@@ -44,7 +41,7 @@
     <div class="section-inner reveal" style="max-width:640px">
       <div class="eyebrow on-light" style="margin-bottom:20px">Corporate Prayer</div>
       <h2 class="serif-heading" style="margin-bottom:20px">We believe in prayer.</h2>
-      <p style="font-size:16px;line-height:1.8">Join us as we seek God together, stand with one another, and create room for prayer that is both intimate and corporate. See the Gather page for upcoming corporate prayer times, or reach out on Connect to join.</p>
+      <p style="font-size:16px;line-height:1.8">Join us as we seek God together, stand with one another, and create room for prayer that is both intimate and corporate. See the Gather page for upcoming corporate prayer times and ways to join.</p>
       <a class="btn on-light" href="gather.html" style="margin-top:30px">See Gatherings →</a>
     </div>
   </section>
@@ -56,11 +53,11 @@
       <p class="reveal" style="max-width:600px;color:var(--ink-muted);margin-bottom:36px">Read what God has done in the lives of others, and be encouraged as you believe Him for your own.</p>
       <div class="preview-cards reveal" id="publishedTestimonialsList"></div>
       <div class="reveal" style="margin-top:34px;text-align:center">
-        <button class="btn on-light fill" id="openStoryForm" type="button">Share Your Testimony</button>
+        <button class="btn on-light fill" data-open-story-form type="button">Share Your Testimony</button>
       </div>
     </div>
   </section>
 
-  <script type="module" src="app.js?v=tp-20261204"></script>
+  <script type="module" src="app.js?v=connect-20261230-1"></script>
 </body>
 </html>
