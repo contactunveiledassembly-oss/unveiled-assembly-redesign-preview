@@ -1206,7 +1206,6 @@ function dialogsHtml(){
             </div>
             <div id="memberResourcesSummary"></div>
           </article>
-          <article class="member-panel member-panel-compact" id="memberProfileSummaryCard"></article>
           <article class="member-panel member-space-panel">
             <span class="member-panel-label">Your Space</span>
             <div class="member-space-links">
@@ -1244,7 +1243,7 @@ function dialogsHtml(){
 
       <div data-member-panel="communities" hidden>
         <div class="member-page-intro"><div><span class="member-page-kicker">Community</span><h2>My Communities</h2><p>Your community memberships and group updates in one place.</p></div></div>
-        <article class="member-panel member-community-status"><div><span class="member-panel-label">Your memberships</span><h3>No communities linked yet</h3><p class="member-empty-note">Your joined communities, meeting details and group updates will appear here when linked to your account.</p></div><div class="portal-inline-actions"><a class="portal-secondary" href="${BASE}connect.html">Get Involved ↗</a></div></article>
+        <article class="member-panel member-community-status"><div><h3>Your communities</h3><p class="member-empty-note">Online membership sign-up is coming soon. For now, reach out through Get Involved to express interest in a community.</p></div><div class="portal-inline-actions"><a class="portal-primary" href="${BASE}connect.html">Get Involved <span aria-hidden="true">↗</span></a></div></article>
       </div>
 
       <div data-member-panel="library" hidden>
@@ -9239,17 +9238,6 @@ function ticketQrSvg(value){
   }
   return '<svg class="member-ticket-qr" viewBox="0 0 21 21" role="img" aria-label="Ticket QR code"><rect width="21" height="21" fill="#fff"/><g fill="#050505">' + cells.join('') + '</g></svg>';
 }
-function renderMemberProfileSummary(){
-  const card = document.getElementById('memberProfileSummaryCard');
-  if(!card) return;
-  const name = effectiveMemberName() || 'Member';
-  card.innerHTML =
-    '<span class="member-panel-label">Member</span>' +
-    '<div class="member-profile-summary-row">' +
-    '<div class="member-avatar-circle">' + escapeHtml((name[0] || 'M').toUpperCase()) + '</div>' +
-    '<div><strong>' + escapeHtml(name) + '</strong><span>Member Account</span></div>' +
-    '</div>';
-}
 function memberBookedClassCompactRowHtml(r){
   const t = TEACHINGS[r.teachingId] || {};
   const art = teachingCardArt(t);
@@ -9780,7 +9768,7 @@ function renderMemberDashboardPanels(){
   renderMemberNextClassCard();
   renderMemberDigitalTicket();
   renderMemberNextSessionCard();
-  renderMemberProfileSummary();
+
   renderMemberBookedClassesCompact();
   renderMemberLearningPaths();
   renderMemberRecentUpdates();

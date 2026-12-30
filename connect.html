@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&family=Inter:wght@300;400;500;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=member-classroom-20261230-2" />
+  <link rel="stylesheet" href="styles.css?v=member-polish-20261230-3" />
 <style>
 .gi-shell,.gi-dialog{--gi-paper:#f3f2ed;--gi-muted:#aaa9a6;--gi-line:#313130;--gi-red:#9e4d46;font-family:"Hanken Grotesk",Arial,sans-serif;color:var(--gi-paper)}
 .gi-shell{max-width:1440px;margin:0 auto;padding:0 5.2vw;box-sizing:border-box}
@@ -68,15 +68,41 @@
 .gi-dialog-body .gi-dialog-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
 @media(max-width:680px){.gi-hero{padding:58px 0 44px}.gi-grid{grid-template-columns:1fr;gap:52px;padding-bottom:54px}.gi-card h2{margin-top:20px}.gi-photo{aspect-ratio:1.6}.gi-description{margin-top:12px}.gi-section{padding:40px 0}.gi-section-grid{grid-template-columns:1fr;gap:25px}.gi-dialog-body{padding:22px}.gi-dialog-top{padding:16px 22px}.gi-joining{padding:42px 0}.gi-shell .gi-joining h2{margin-bottom:25px}.gi-joining-grid{grid-template-columns:1fr;gap:23px}.gi-joining-grid article{padding:0 20px}.gi-joining-grid article+article{border-left:0;border-top:1px solid var(--gi-line);padding-top:23px}.gi-joining .gi-note{margin-top:24px}.gi-care-grid{grid-template-columns:1fr}.gi-care-photo{grid-row:1;aspect-ratio:1.7}.gi-care-list{gap:11px 12px}.gi-hero-kicker{font-size:10px;letter-spacing:.065em;margin-bottom:18px}}
 @media(prefers-reduced-motion:reduce){.gi-photo img,.gi-btn{transition:none}}
+
+/* Editorial spacing and a quieter visual hierarchy. */
+.gi-shell{max-width:1280px;padding:0 clamp(20px,5.2vw,76px)}
+.gi-hero{padding:clamp(38px,5vw,68px) 0 36px}
+.gi-shell .gi-hero h1{font-size:clamp(44px,6vw,82px);letter-spacing:-.035em}
+.gi-hero p{max-width:560px;margin:16px auto 0;font-size:clamp(15px,1.45vw,18px);line-height:1.55}
+.gi-grid{gap:clamp(24px,3.6vw,52px);padding-bottom:44px}
+.gi-photo{aspect-ratio:unset;height:clamp(120px,14vw,185px);max-width:360px}
+.gi-photo.gi-gen-u img{inset:auto;left:50%;top:50%;width:100%;height:auto;transform:translate(-50%,-50%);object-fit:contain}
+.gi-shell .gi-card h2{font-size:clamp(17px,1.75vw,23px);letter-spacing:0;line-height:1.3;margin:12px 0 0;font-weight:400}
+.gi-audience{margin-top:7px;font-size:11px;letter-spacing:.045em;color:#c58a82}
+.gi-description{font-size:14px;line-height:1.55;margin:12px auto 18px;max-width:270px}
+.gi-actions{gap:8px;width:100%}
+.gi-actions .gi-btn{width:min(100%,210px);min-height:44px;font-size:12px}
+.gi-sub{font-size:12px;line-height:1.5}
+.gi-section{padding:42px 0}
+.gi-joining{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:24px;padding:24px 0 30px}
+.gi-shell .gi-joining h2{font-size:clamp(25px,3vw,36px);text-transform:none;margin:0 0 10px}
+.gi-joining p{max-width:680px;margin:0;line-height:1.55;font-size:14px}
+.gi-joining .gi-btn{flex-shrink:0}
+.gi-shell .gi-section:not(.gi-joining) h2{font-size:clamp(32px,4.5vw,56px)}
+.gi-section-grid{gap:clamp(24px,5vw,72px)}
+.gi-section-photo{aspect-ratio:1.85}
+.gi-care-photo{aspect-ratio:1.65}
+.gi-dialog-body .gi-status{border:0;border-left:2px solid #9e4d46;background:#181514;padding:10px 14px}
+@media(max-width:680px){.gi-hero{padding:42px 0 20px}.gi-grid{gap:30px;padding-bottom:32px}.gi-card+.gi-card{border-top:1px solid #232323;padding-top:22px}.gi-photo{height:138px;max-width:290px}.gi-shell .gi-card h2{margin-top:7px;font-size:20px}.gi-description{margin:9px 0 16px}.gi-joining{align-items:flex-start;flex-direction:column;gap:16px}.gi-section{padding:32px 0}.gi-joining .gi-btn{min-height:44px}}
 </style></head><body data-page="connect"><div class="grain" aria-hidden="true"></div>
 <main class="gi-shell">
-<div class="gi-hero"><div class="gi-hero-kicker">Fellowship · Community · Service</div><h1>Find your place.</h1><p>Find your community. Build meaningful relationships. Grow alongside brothers and sisters in Christ through fellowship, encouragement, service and support.</p><div class="gi-rule"></div></div>
+<div class="gi-hero"><h1>Find your place.</h1><p>Find community, build meaningful relationships and grow alongside brothers and sisters in Christ.</p></div>
 <div id="belong"></div><section class="gi-grid" id="communities" aria-label="Ministry communities">
-<article class="gi-card"><div class="gi-photo gi-her"><img src="assets/gather/her-wordmark.webp" alt="H.E.R. wordmark"></div><h2>H.E.R.</h2><div class="gi-full">His Expression Revealed</div><div class="gi-audience">Women’s ministry</div><p class="gi-description">Sisterhood, encouragement, fellowship and practical support for women in Christ.</p><div class="gi-actions"><button type="button" class="gi-btn" data-gi-join="her">Join H.E.R.</button><button type="button" class="gi-sub" data-gi-learn="her">Learn more ↗</button></div></article>
-<article class="gi-card"><div class="gi-photo gi-him"><img src="assets/gather/him-wordmark-slash.webp" alt="H.I.M. wordmark"></div><h2>H.I.M.</h2><div class="gi-full">His Image in Men</div><div class="gi-audience">Men’s ministry</div><p class="gi-description">Brotherhood, fellowship, spiritual growth and community care for men in Christ.</p><div class="gi-actions"><button type="button" class="gi-btn" data-gi-join="him">Join H.I.M.</button><button type="button" class="gi-sub" data-gi-learn="him">Learn more ↗</button></div></article>
-<article class="gi-card"><div class="gi-photo gi-gen-u"><img src="assets/gather/gen-u-wordmark.webp" alt="GEN U wordmark"></div><h2>GEN U</h2><div class="gi-full">Generation Unveiled</div><div class="gi-audience">Young adults under 35</div><p class="gi-description">A community growing in Christ through fellowship, evangelism and purposeful outreach.</p><div class="gi-actions"><button type="button" class="gi-btn" data-gi-join="gen-u">Join GEN U</button><button type="button" class="gi-sub" data-gi-learn="gen-u">Learn more ↗</button></div></article>
+<article class="gi-card"><div class="gi-photo gi-her"><img src="assets/gather/her-wordmark.webp" alt="H.E.R. wordmark"></div><h2>His Expression Revealed</h2><div class="gi-audience">Women’s ministry</div><p class="gi-description">Sisterhood, encouragement, fellowship and practical support for women in Christ.</p><div class="gi-actions"><button type="button" class="gi-btn" data-gi-join="her">Join H.E.R.</button><button type="button" class="gi-sub" data-gi-learn="her">Learn more ↗</button></div></article>
+<article class="gi-card"><div class="gi-photo gi-him"><img src="assets/gather/him-wordmark-slash.webp" alt="H.I.M. wordmark"></div><h2>His Image in Men</h2><div class="gi-audience">Men’s ministry</div><p class="gi-description">Brotherhood, fellowship, spiritual growth and community care for men in Christ.</p><div class="gi-actions"><button type="button" class="gi-btn" data-gi-join="him">Join H.I.M.</button><button type="button" class="gi-sub" data-gi-learn="him">Learn more ↗</button></div></article>
+<article class="gi-card"><div class="gi-photo gi-gen-u"><img src="assets/gather/gen-u-wordmark.webp" alt="GEN U wordmark"></div><h2>Generation Unveiled</h2><div class="gi-audience">Young adults under 35</div><p class="gi-description">A community growing in Christ through fellowship, evangelism and purposeful outreach.</p><div class="gi-actions"><button type="button" class="gi-btn" data-gi-join="gen-u">Join GEN U</button><button type="button" class="gi-sub" data-gi-learn="gen-u">Learn more ↗</button></div></article>
 </section>
-<section class="gi-section gi-joining" aria-labelledby="gi-joining-title"><h2 id="gi-joining-title">BECOMING CONNECTED.</h2><div class="gi-joining-grid"><article><h3>Find your community.</h3><p>Choose the ministry that interests you and let us know you'd like to join.</p></article><article><h3>Stay informed.</h3><p>Contact the Assembly for meeting invitations and community updates.</p></article><article><h3>Gather together.</h3><p>Join us online via Zoom, with in-person opportunities as they become available.</p></article></div><p class="gi-note">Our communities are free. Online membership registration is coming soon.</p><button type="button" class="gi-sub" id="connectOpenPortal" style="margin-top:15px">Already have an account? My Assembly ↗</button></section>
+<section class="gi-section gi-joining" aria-labelledby="gi-joining-title"><div><h2 id="gi-joining-title">Come as you are.</h2><p>Our communities are free and meet online via Zoom. In-person opportunities will be announced on Gather. Online membership sign-up is coming soon; for now, email us to express interest.</p></div><button type="button" class="gi-btn" id="connectOpenPortal">My Assembly ↗</button></section>
 <section class="gi-section" id="serve"><div class="gi-section-grid"><img class="gi-section-photo" src="assets/give/community-meals-v2.jpg" alt="Community volunteers preparing meals" loading="lazy"><div><div class="gi-kicker">Community Outreach</div><h2>SERVE WITH US.</h2><p>Put your faith into action through outreach, food drives, volunteer opportunities and care for our neighbors.</p><a class="gi-btn" href="mailto:contactunveiledassembly@gmail.com?subject=Volunteer%20and%20Outreach%20Interest">Express interest ↗</a></div></div></section>
 <section class="gi-section" id="care"><div class="gi-section-grid gi-care-grid"><div><div class="gi-kicker">Assembly Care</div><h2>HERE FOR YOU.</h2><p>Extending the love of Christ beyond our gatherings through practical care, encouragement and community support.</p><ul class="gi-care-list"><li>Single-parent support</li><li>Youth assistance</li><li>Community giveaways</li><li>Families facing hardship</li></ul><p class="gi-care-note">These are areas we hope to serve as resources become available. Assistance is not guaranteed. Please avoid sharing sensitive personal or financial details in your initial email.</p><a class="gi-btn" href="mailto:contactunveiledassembly@gmail.com?subject=Community%20Support%20Inquiry">Request support ↗</a></div><img class="gi-section-photo gi-care-photo" src="assets/give/event-handoff-v2.jpg" alt="Community outreach and care" loading="lazy"></div></section>
 <section class="gi-section gi-contact" id="contact"><h2>STAY CONNECTED.</h2><p>Visit Gather for upcoming community meetings, open prayer calls, Bible studies and the latest announcements.</p><a class="gi-btn" href="gather.html">Explore gatherings ↗</a><p style="margin-top:24px"><a href="mailto:contactunveiledassembly@gmail.com">Contact the Assembly</a> · <a href="https://www.instagram.com/unveiledassembly/" target="_blank" rel="noopener noreferrer">Instagram</a></p></section>
@@ -98,4 +124,4 @@ if(Object.hasOwn(groups,id)&&['join','support','serve'].includes(intent))show(id
 if(location.hash==='#prayer-request')location.replace('prayer.html#request');
 })();
 </script>
-<script type="module" src="app.js?v=member-classroom-20261230-2"></script><script type="module">document.getElementById('connectOpenPortal').addEventListener('click',()=>document.getElementById('navMemberPortal')?.click());</script></body></html>
+<script type="module" src="app.js?v=member-polish-20261230-3"></script><script type="module">document.getElementById('connectOpenPortal').addEventListener('click',()=>document.getElementById('navMemberPortal')?.click());</script></body></html>
