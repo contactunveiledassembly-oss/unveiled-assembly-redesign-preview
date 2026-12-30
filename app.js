@@ -29,7 +29,7 @@ import {
   getDocs, updateDoc, deleteDoc, serverTimestamp, runTransaction, orderBy, limit, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-functions.js";
-import { initSiteManagement } from "./site-management.js?v=gather-20261229-2";
+import { initSiteManagement } from "./site-management.js?v=gather-20261229-3";
 import * as TeachingCore from "./teaching-platform.js?v=tp-20261201";
 import { initEventsSystem } from "./events-system.js?v=5";
 import { initOwnerSimulation } from "./owner-simulation.js?v=2";

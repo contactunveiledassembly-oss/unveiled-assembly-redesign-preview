@@ -56,6 +56,14 @@
     </div>
   </section>
 
+  <section id="community-contact" hidden style="padding-top:60px;scroll-margin-top:100px">
+    <div class="section-inner" style="max-width:820px">
+      <div class="eyebrow" id="communityContactLabel">Ministry communities</div>
+      <h2 class="serif-heading" id="communityContactTitle" style="margin:12px 0"></h2>
+      <p id="communityContactCopy" style="color:#b9b9b9;line-height:1.7;margin-bottom:24px"></p>
+      <a class="btn fill" id="communityContactEmail" href="mailto:contactunveiledassembly@gmail.com">Email the Assembly ↗</a>
+    </div>
+  </section>
   <section id="prayer-request" style="padding-top:60px">
     <div class="discover-list reveal">
       <button class="discover-row" type="button" id="connectOpenPrayer" style="width:100%;text-align:left;border:0;background:none;cursor:pointer">
@@ -86,6 +94,9 @@
     </div>
   </section>
 
+  <script>
+  (()=>{const q=new URLSearchParams(location.search),names={her:'H.E.R.',him:'H.I.M.','gen-u':'GEN U'};const name=Object.hasOwn(names,q.get('community'))?names[q.get('community')]:'';const intent=q.get('intent');if(!name||!['join','support','serve'].includes(intent))return;const section=document.getElementById('community-contact');document.getElementById('communityContactLabel').textContent=name;const title=intent==='support'?'Request community support':intent==='serve'?'Get involved':'Join the community';document.getElementById('communityContactTitle').textContent=title;document.getElementById('communityContactCopy').textContent=intent==='support'?'Contact the Assembly to ask about available assistance. You do not need to share financial or sensitive personal details in your initial email. Assistance is subject to availability.':'Send us a message to express your interest in '+name+'. We will share participation details as they become available.';document.getElementById('communityContactEmail').href='mailto:contactunveiledassembly@gmail.com?subject='+encodeURIComponent(name+' | '+title);section.hidden=false;if(location.hash==='#community-contact')requestAnimationFrame(()=>section.scrollIntoView({block:'start'}));})();
+  </script>
   <script type="module" src="app.js?v=tp-20261204"></script>
   <script type="module">
     document.getElementById('connectOpenStoryForm').addEventListener('click', () => {
