@@ -2199,13 +2199,13 @@ function dialogsHtml(){
           <div data-people-tab-panel="list">
             <div class="form-field" style="max-width:360px;margin-bottom:14px">
               <label for="ownerPeopleSearch">Search</label>
-              <input id="ownerPeopleSearch" type="text" placeholder="Name, email, or phone…" style="background:#fdfcfb;color:var(--black);border-color:#bfbfbf" />
+              <input id="ownerPeopleSearch" type="text" placeholder="Name, email, phone, state, or city…" style="background:#fdfcfb;color:var(--black);border-color:#bfbfbf" />
             </div>
             <div id="ownerMembersList"><p style="color:#656565">Loading member accounts…</p></div>
           </div>
 
           <div data-people-tab-panel="analytics" hidden>
-            <p class="admin-panel-intro" style="margin-bottom:16px">Built from each member's own State/City (set at sign-up or in their Profile) — internal only, never shown to other members. See PROJECT-CONTEXT.md for exactly what this can and can't do yet.</p>
+            <p class="admin-panel-intro" style="margin-bottom:12px">Every regular ministry account is counted once, using the state and optional city supplied at account creation or updated in My Account. This is private to the owner and helps plan future gatherings.</p><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px"><button type="button" class="admin-btn-ghost" id="locRefreshBtn">Refresh account locations</button><span class="admin-hint" id="locRefreshStatus" role="status" aria-live="polite"></span></div>
             <div class="admin-tabs" id="locFilterTabs" style="margin-bottom:20px">
               <button type="button" class="admin-tab active" data-loc-filter="all">All Time</button>
               <button type="button" class="admin-tab" data-loc-filter="year">This Year</button>
@@ -2219,7 +2219,7 @@ function dialogsHtml(){
               <div class="loc-map-table-split">
                 <div class="loc-state-grid" id="locStateGrid" role="img" aria-label="Member concentration by state, stylized grid layout"></div>
                 <div>
-                  <div class="admin-microlabel" style="margin-bottom:10px">Top States</div>
+                  <div class="admin-microlabel" style="margin-bottom:10px">All represented states</div>
                   <div id="locStateTable"></div>
                 </div>
               </div>
@@ -6831,7 +6831,7 @@ registerForm.addEventListener('submit', async event => {
   if(!firstName || !lastName){ registerStatus.textContent = 'Enter your first and last name.'; return; }
   if(!isValidEmail(email)){ registerStatus.textContent = 'Enter a valid email address.'; return; }
   if(!phone){ registerStatus.textContent = 'Enter a valid phone number, including country code.'; return; }
-  if(!state){ registerStatus.textContent = 'Select the state you\'re located in.'; return; }
+  if(!US_STATES.includes(state)){ registerStatus.textContent = 'Select the state you\'re located in.'; return; }
   if(!isValidPassword(password)){ registerStatus.textContent = 'Password must be at least 8 characters and include a letter and a number.'; return; }
   if(password !== confirmPassword){ registerStatus.textContent = 'Passwords do not match.'; return; }
   // Self-attested, not age-verified against an ID — this is the minimum
@@ -12958,9 +12958,10 @@ let PRODUCTION_MEMBERS_CACHE = [];
 async function loadOwnerMembers(){
   const container = document.getElementById('ownerMembersList');
   container.innerHTML = '<p style="color:#656565">Loading member accounts…</p>';
-  if(DEMO_MODE){
+  if(ownerUsesSeedData()){
     renderOwnerPeopleList();
-    return;
+    if(document.querySelector('[data-people-tab="analytics"].active')) renderLocationAnalytics();
+    return true;
   }
   try {
     const snap = await getDocs(collection(db, 'users'));
@@ -12968,29 +12969,31 @@ async function loadOwnerMembers(){
       container.innerHTML = '<p style="color:#656565">No member accounts yet.</p>';
       setOwnerMemberCount(0);
       PRODUCTION_MEMBERS_CACHE = [];
-      return;
+      if(document.querySelector('[data-people-tab="analytics"].active')) renderLocationAnalytics();
+      return true;
     }
     const items = [];
     snap.forEach(docSnap => items.push({ key: docSnap.id, uid: docSnap.id, ...docSnap.data() }));
     items.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     PRODUCTION_MEMBERS_CACHE = items;
-    container.innerHTML = items.map(u =>
-      '<div class="portal-row" data-person-key="' + escapeHtml(u.key) + '" style="cursor:pointer"><div><strong>' + escapeHtml(u.name || u.email) + '</strong><small>' + escapeHtml(u.email) +
-      '</small></div><span class="portal-access">' + (u.role === 'admin' ? 'Admin' : 'Member') + '</span></div>'
-    ).join('');
-    setOwnerMemberCount(items.filter(u => u.role !== 'admin').length);
+    renderOwnerPeopleList();
+    if(document.querySelector('[data-people-tab="analytics"].active')) renderLocationAnalytics();
+    return true;
   } catch (err) {
     container.innerHTML = '<p style="color:#656565">Could not load member accounts.</p>';
+    return false;
   }
 }
 function renderOwnerPeopleList(){
   const wrap = document.getElementById('ownerMembersList');
   if(!wrap) return;
   const q = (document.getElementById('ownerPeopleSearch')?.value || '').trim().toLowerCase();
-  const all = resolveAllMemberProfiles();
+  const seed = ownerUsesSeedData();
+  const all = seed ? resolveAllMemberProfiles() : PRODUCTION_MEMBERS_CACHE;
   let items = all;
-  if(q) items = items.filter(m => (m.name + ' ' + m.email + ' ' + (m.phone || '')).toLowerCase().includes(q));
-  wrap.innerHTML = items.length === 0 ? '<p style="color:#656565">No member accounts yet.</p>' : items.map(ownerPersonRowHtml).join('');
+  if(q) items = items.filter(m => [m.name,m.email,m.phone,m.state,m.city].filter(Boolean).join(' ').toLowerCase().includes(q));
+  const realPersonRow = u => '<div class="portal-row" data-person-key="' + escapeHtml(u.key) + '" style="cursor:pointer"><div><strong>' + escapeHtml(u.name || u.email || 'Member') + '</strong><small>' + escapeHtml(u.email || '') + (u.state ? ' · ' + escapeHtml([u.city,u.state].filter(Boolean).join(', ')) : ' · Location not provided') + '</small></div><span class="portal-access">' + (u.role === 'admin' ? 'Admin' : 'Member') + '</span></div>';
+  wrap.innerHTML = items.length === 0 ? '<p style="color:#656565">' + (q ? 'No matching accounts.' : 'No member accounts yet.') + '</p>' : items.map(seed ? ownerPersonRowHtml : realPersonRow).join('');
   // The count reflects everyone, not just what the search box currently
   // filters down to — a search shouldn't make the total look smaller.
   setOwnerMemberCount(all.filter(m => m.role !== 'admin').length);
@@ -13005,7 +13008,7 @@ document.getElementById('peopleTabs')?.addEventListener('click', event => {
   if(!btn) return;
   document.querySelectorAll('#peopleTabs .admin-tab').forEach(b => b.classList.toggle('active', b === btn));
   document.querySelectorAll('[data-people-tab-panel]').forEach(p => { p.hidden = p.dataset.peopleTabPanel !== btn.dataset.peopleTab; });
-  if(btn.dataset.peopleTab === 'analytics') renderLocationAnalytics();
+  if(btn.dataset.peopleTab === 'analytics'){ renderLocationAnalytics(); void refreshAccountLocations(); }
 });
 
 /* ---------------------------------------------------------------
@@ -13024,7 +13027,7 @@ document.getElementById('peopleTabs')?.addEventListener('click', event => {
    --------------------------------------------------------------- */
 let locActiveFilter = 'all';
 function locAllMembers(){
-  const raw = DEMO_MODE ? resolveAllMemberProfiles() : PRODUCTION_MEMBERS_CACHE;
+  const raw = ownerUsesSeedData() ? resolveAllMemberProfiles() : PRODUCTION_MEMBERS_CACHE;
   return raw.filter(m => m.role !== 'admin');
 }
 // Handles a Firestore Timestamp, a JS Date, or a plain ISO string —
@@ -13114,7 +13117,7 @@ function locBarRowHtml(label, count, max){
 function renderLocStateTable(byState){
   const wrap = document.getElementById('locStateTable');
   if(!wrap) return;
-  wrap.innerHTML = byState.length === 0 ? '<p class="admin-hint">No location data yet.</p>' : byState.slice(0, 10).map(s => locBarRowHtml(s.state, s.count, byState[0].count)).join('');
+  wrap.innerHTML = byState.length === 0 ? '<p class="admin-hint">No location data yet.</p>' : byState.map(s => locBarRowHtml(s.state, s.count, byState[0].count)).join('');
 }
 function renderLocCityTable(byCity){
   const wrap = document.getElementById('locCityTable');
@@ -13151,13 +13154,24 @@ function renderLocationAnalytics(){
     '<div class="admin-stat-tile"><span>Total Members</span><strong>' + data.totalMembers + '</strong></div>' +
     '<div class="admin-stat-tile"><span>States Represented</span><strong>' + data.statesRepresented + '</strong></div>' +
     '<div class="admin-stat-tile"><span>Cities Represented</span><strong>' + data.citiesRepresented + '</strong></div>' +
-    '<div class="admin-stat-tile"><span>With Location Data</span><strong>' + data.membersWithLocation + ' / ' + data.totalMembers + '</strong></div>';
+    '<div class="admin-stat-tile"><span>With Location Data</span><strong>' + data.membersWithLocation + ' / ' + data.totalMembers + '</strong></div>' + '<div class="admin-stat-tile"><span>Location not provided</span><strong>' + (data.totalMembers - data.membersWithLocation) + '</strong></div>';
   renderLocStateGrid(data.byState);
   renderLocStateTable(data.byState);
   renderLocCityTable(data.byCity);
   renderLocRegionBars(data.byRegion);
   renderLocEventInsights(data.byCity);
 }
+async function refreshAccountLocations(){
+  const btn = document.getElementById('locRefreshBtn'), status = document.getElementById('locRefreshStatus');
+  if(!btn || !status || btn.disabled || (!ownerUsesSeedData() && currentProfile?.role !== 'admin')) return;
+  btn.disabled = true; status.textContent = 'Refreshing account locations…';
+  try {
+    const ok = await loadOwnerMembers();
+    if(ok) { renderLocationAnalytics(); status.textContent = ownerUsesSeedData() ? 'Sample data refreshed.' : 'Account locations updated.'; }
+    else status.textContent = 'Refresh failed. Showing the last loaded account data.';
+  } finally { btn.disabled = false; }
+}
+document.getElementById('locRefreshBtn')?.addEventListener('click', refreshAccountLocations);
 document.getElementById('locFilterTabs')?.addEventListener('click', event => {
   const btn = event.target.closest('[data-loc-filter]');
   if(!btn) return;
