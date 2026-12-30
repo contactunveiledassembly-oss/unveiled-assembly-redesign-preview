@@ -1243,13 +1243,8 @@ function dialogsHtml(){
       </div>
 
       <div data-member-panel="communities" hidden>
-        <div class="member-page-intro"><div><span class="member-page-kicker">Community</span><h2>My Communities</h2><p>Find fellowship, support and service opportunities alongside brothers and sisters in Christ.</p></div></div>
-        <article class="member-panel member-community-status"><span class="member-panel-label">Your memberships</span><p class="member-empty-note">Online membership tracking is not connected yet. You can explore our free communities and express interest through Get Involved. Meeting dates are announced on Gather.</p><div class="portal-inline-actions"><a class="portal-primary" href="${BASE}connect.html">Get Involved ↗</a><a class="portal-secondary" href="${BASE}gather.html">Gather ↗</a></div></article>
-        <div class="member-community-grid">
-          <article class="member-panel member-community-card"><div class="member-community-logo"><img src="${BASE}assets/gather/her-wordmark.webp" alt="H.E.R."></div><div><span class="member-page-kicker">Women's ministry</span><h3>His Expression Revealed</h3><p>Sisterhood, fellowship and support.</p><a class="portal-secondary" href="${BASE}connect.html">Explore H.E.R. ↗</a></div></article>
-          <article class="member-panel member-community-card"><div class="member-community-logo"><img src="${BASE}assets/gather/him-wordmark-slash.webp" alt="H.I.M."></div><div><span class="member-page-kicker">Men's ministry</span><h3>His Image in Men</h3><p>Brotherhood, fellowship and spiritual growth.</p><a class="portal-secondary" href="${BASE}connect.html">Explore H.I.M. ↗</a></div></article>
-          <article class="member-panel member-community-card"><div class="member-community-logo"><img src="${BASE}assets/gather/gen-u-wordmark.webp" alt="GEN U"></div><div><span class="member-page-kicker">Young adults under 35</span><h3>Generation Unveiled</h3><p>Fellowship, evangelism and outreach.</p><a class="portal-secondary" href="${BASE}connect.html">Explore GEN U ↗</a></div></article>
-        </div>
+        <div class="member-page-intro"><div><span class="member-page-kicker">Community</span><h2>My Communities</h2><p>Your community memberships and group updates in one place.</p></div></div>
+        <article class="member-panel member-community-status"><div><span class="member-panel-label">Your memberships</span><h3>No communities linked yet</h3><p class="member-empty-note">Your joined communities, meeting details and group updates will appear here when linked to your account.</p></div><div class="portal-inline-actions"><a class="portal-secondary" href="${BASE}connect.html">Get Involved ↗</a></div></article>
       </div>
 
       <div data-member-panel="library" hidden>
@@ -3268,7 +3263,7 @@ function dialogsHtml(){
           </div>
           <div class="admin-subsection-label">Zoom Details <span class="admin-hint">— private, never shown publicly before someone registers</span></div>
           <div class="booking-grid">
-            <div class="booking-field full"><label for="teachingEditZoomUrl">Private Zoom Link</label><input id="teachingEditZoomUrl" type="url" placeholder="https://zoom.us/j/..." /></div>
+            <div class="booking-field full"><label for="teachingEditZoomUrl">Private Zoom Link <span class="admin-hint">(single class; for a series, use individual session links)</span></label><input id="teachingEditZoomUrl" type="url" placeholder="https://zoom.us/j/..." /></div>
             <div class="booking-field"><label for="teachingEditZoomId">Meeting ID</label><input id="teachingEditZoomId" type="text" /></div>
             <div class="booking-field"><label for="teachingEditZoomPasscode">Passcode</label><input id="teachingEditZoomPasscode" type="text" /></div>
           </div>
@@ -3471,7 +3466,7 @@ function dialogsHtml(){
         <button type="button" class="admin-tab" data-classroom-tab="announcements">Announcements</button>
       </div>
       <div data-classroom-panel="overview">
-        <div id="classroomPinnedAnnouncement" hidden></div>
+        <div id="classroomPinnedAnnouncement" hidden></div><div id="classroomEnrollmentTicket" class="classroom-enrollment-ticket" hidden></div>
         <div class="admin-microlabel" style="margin-bottom:8px">About This Class</div>
         <p class="admin-hint" id="classroomAbout" style="margin-bottom:20px"></p>
         <div class="admin-microlabel" style="margin-bottom:8px" id="classroomScriptureLabel" hidden>Scripture Focus</div>
@@ -9911,20 +9906,20 @@ function renderClassroomAnnouncements(teachingId){
   }
 }
 // ---- Classroom data in production (Nov 2026) ----
-const CLASSROOM_REMOTE_LOADED = {};
 async function loadClassroomRemote(teachingId){
   try {
     const res = await httpsCallable(getFunctions(fbApp), 'getClassroom')({ teachingId });
     const data = res.data || {};
     CLASSROOM_CONTENT[teachingId] = Array.isArray(data.items) ? data.items : [];
     CLASS_ANNOUNCEMENTS = CLASS_ANNOUNCEMENTS.filter(a => a.teachingId !== teachingId).concat((data.announcements || []).map(a => ({ ...a, createdAt: a.publishAt })));
-    if(data.links) CLASSROOM_LINK_CACHE[teachingId] = data.links;
+    CLASSROOM_LINK_CACHE[teachingId] = data.links || {};
     if(currentUser && !(currentProfile && currentProfile.role === 'admin')){
       const qs = await getDocs(query(collection(db, 'classQuestions'), where('uid', '==', currentUser.uid), where('teachingId', '==', teachingId)));
       const mine = []; qs.forEach(d => mine.push({ id: d.id, ...d.data() }));
       CLASS_QUESTIONS = CLASS_QUESTIONS.filter(q => !(q.teachingId === teachingId && q.uid === currentUser.uid)).concat(mine);
     }
-  } catch (err) { console.warn('[classroom] could not load classroom', err); }
+    return true;
+  } catch (err) { console.warn('[classroom] could not load classroom', err); return false; }
 }
 async function loadOwnerClassroomRemote(teachingId){
   if(DEMO_MODE || !teachingId || !(currentProfile && currentProfile.role === 'admin')) return;
@@ -9969,13 +9964,13 @@ async function renderClassroomSessions(teachingId, t){
   const links = CLASSROOM_LINK_CACHE[teachingId] || await fetchTeachingZoomInfo(teachingId) || {};
   const content = CLASSROOM_CONTENT[teachingId] || [];
   const row = (x, isPast) => {
-    const link = (links.sessionLinks && links.sessionLinks[x.id]) || links.zoomUrl || '';
+    const link = (links.sessionLinks && links.sessionLinks[x.id]) || (TeachingCore.teachingKind(t) === 'class' ? links.zoomUrl : '') || '';
     const mats = content.filter(c => c.sessionId === x.id);
     const flag = x.status === 'cancelled' ? ' · Cancelled' : x.status === 'rescheduled' ? ' · Rescheduled' : '';
     return '<div class="portal-row classroom-session-row"><span class="tp-date" aria-hidden="true"><span>' + escapeHtml(new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(new Date(TeachingCore.parseYmd(x.date)))) + '</span><strong>' + Number(x.date.slice(8, 10)) + '</strong></span>' +
       '<div><strong>' + escapeHtml(x.title || 'Session') + '</strong><small>' + escapeHtml(teachingSessionWhen(x) + flag) + (x.note ? ' — ' + escapeHtml(x.note) : '') + '</small>' +
       (mats.length ? '<ul class="classroom-session-materials">' + mats.map(m => '<li>' + (m.url ? '<a href="' + escapeHtml(m.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(m.title) + '</a>' : escapeHtml(m.title)) + ' <span>' + escapeHtml(m.kind === 'recording' ? 'Recording' : m.kind === 'resource' ? 'Resource' : 'Notes') + '</span></li>').join('') + '</ul>' : '') + '</div>' +
-      (!isPast && x.status !== 'cancelled' && link ? '<a class="portal-secondary" href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center">Join Meeting</a>' : '') +
+      (!isPast && x.status !== 'cancelled' && (t.format === 'zoom' || t.format === 'hybrid') ? (link ? '<a class="portal-secondary" href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer">Join Meeting</a>' : '<span class="classroom-meeting-pending">Link coming soon</span>') : '') +
     '</div>';
   };
   wrap.innerHTML = (upcoming.length ? '<div class="admin-microlabel" style="margin:6px 0 8px">Upcoming</div>' + upcoming.slice(0, 8).map(x => row(x, false)).join('') : '<p class="admin-hint">No upcoming sessions are scheduled.</p>') +
@@ -9985,14 +9980,22 @@ async function renderClassroomZoomInfo(teachingId, t){
   const zoomLabel = document.getElementById('classroomZoomLabel');
   const zoomWrap = document.getElementById('classroomZoomInfo');
   if(t.format !== 'zoom' && t.format !== 'hybrid'){ zoomLabel.hidden = true; zoomWrap.hidden = true; return; }
+  zoomLabel.hidden = false; zoomWrap.hidden = false;
+  zoomWrap.innerHTML = '<p class="admin-hint">Loading meeting details…</p>';
+  if(TeachingCore.teachingKind(t) !== 'class'){
+    zoomWrap.innerHTML = '<p class="admin-hint">Each session has its own meeting link. Open the Sessions tab for the correct Zoom link and session materials.</p><button type="button" class="portal-secondary" id="classroomShowSessions">View Sessions</button>';
+    document.getElementById('classroomShowSessions')?.addEventListener('click', () => document.querySelector('[data-classroom-tab="sessions"]')?.click());
+    return;
+  }
   const zoom = await fetchTeachingZoomInfo(teachingId);
-  if(!zoom || !zoom.zoomUrl){ zoomLabel.hidden = true; zoomWrap.hidden = true; return; }
+  if(classroomTeachingId !== teachingId) return;
+  if(!zoom || !zoom.zoomUrl){ zoomWrap.innerHTML = '<p class="admin-hint">Your Zoom link will appear here when the ministry publishes it. Check back before class.</p>'; return; }
   zoomLabel.hidden = false; zoomWrap.hidden = false;
   zoomWrap.innerHTML = '<div class="portal-row"><div><strong>Zoom Link</strong><small>' +
     (zoom.meetingId ? 'Meeting ID ' + escapeHtml(zoom.meetingId) : '') + (zoom.passcode ? ' · Passcode ' + escapeHtml(zoom.passcode) : '') + '</small></div>' +
     '<a class="portal-secondary" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center" href="' + escapeHtml(zoom.zoomUrl) + '" target="_blank" rel="noopener noreferrer">Open Zoom →</a></div>';
 }
-function openClassroom(teachingId){
+function openClassroom(teachingId, remoteReady = false){
   const t = TEACHINGS[teachingId];
   if(!t) return;
   const email = effectiveMemberEmail();
@@ -10009,9 +10012,16 @@ function openClassroom(teachingId){
   }
   // Production: materials, announcements, questions and links come from
   // the server (getClassroom checks the enrollment and release times).
-  if(!DEMO_MODE && !ownerPreviewActive && !CLASSROOM_REMOTE_LOADED[teachingId]){
-    CLASSROOM_REMOTE_LOADED[teachingId] = true;
-    loadClassroomRemote(teachingId).finally(() => openClassroom(teachingId));
+  if(!DEMO_MODE && !ownerPreviewActive && !remoteReady){
+    const uid = currentUser?.uid;
+    const status = document.getElementById('portalMemberStatus');
+    if(status) status.textContent = 'Loading your classroom…';
+    loadClassroomRemote(teachingId).then(ok => {
+      if(currentUser?.uid !== uid) return;
+      if(!ok){ if(status) status.textContent = 'Could not load your classroom. Please try again.'; return; }
+      if(status) status.textContent = '';
+      openClassroom(teachingId, true);
+    });
     return;
   }
   classroomTeachingId = teachingId;
@@ -10050,7 +10060,10 @@ function openClassroom(teachingId){
   document.getElementById('classroomNotesList').innerHTML = notesHtml || '<p style="color:#656565">No notes published yet — check back after class.</p>';
   document.getElementById('classroomResourcesList').innerHTML = resourcesHtml || '<p style="color:#656565">No resources published yet.</p>';
   document.getElementById('classroomPrepChecklist').innerHTML = classroomPrepChecklistHtml(teachingId, t);
-  const reg = memberRegistrationsFor(teachingId, effectiveMemberUid(), email)[0];
+  const reg = memberRegistrationsFor(teachingId, effectiveMemberUid(), email).find(registrationGrantsClassroomAccess);
+  const ticket = document.getElementById('classroomEnrollmentTicket');
+  ticket.hidden = !(reg && reg.confirmationId);
+  ticket.innerHTML = reg && reg.confirmationId ? '<div><span class="portal-label">Class confirmation</span><strong>' + escapeHtml(reg.confirmationId) + '</strong></div><button type="button" class="portal-secondary" data-member-view-confirmation-class="' + escapeHtml(reg.id) + '">View Ticket</button>' : '';
   const confirmStatusEl = document.getElementById('classroomAttendanceConfirmStatus');
   confirmStatusEl.textContent = reg && reg.attendanceConfirm === 'plan-to-attend' ? "You're marked as planning to attend."
     : reg && reg.attendanceConfirm === 'cannot-attend' ? "You let us know you can't make it." : '';
@@ -14236,6 +14249,15 @@ async function populateTeachingEditRegistrationTab(t){
    entry and a simulated "email" log line, Preview Mode only.
    --------------------------------------------------------------- */
 const CLASSROOM_KIND_LABELS = { note: 'Text Note', 'lesson-summary': 'Lesson Summary', 'study-guide': 'Study Guide', scripture: 'Scripture Focus', resource: 'Resource' };
+// Real in-portal classroom updates: only confirmed enrollments receive them.
+async function notifyConfirmedClassMembers(teachingId, type, title, detail, eventId){
+  if(DEMO_MODE) return { sent: 0, failed: 0 };
+  if(currentProfile?.role !== 'admin') throw new Error('Owner access required');
+  const snap=await getDocs(query(collection(db,'classEnrollments'),where('teachingId','==',teachingId)));
+  const uids=[...new Set(snap.docs.map(d=>d.data()).filter(e=>e.status==='confirmed'&&e.memberUid).map(e=>e.memberUid))];
+  const results=await Promise.allSettled(uids.map(uid=>setDoc(doc(db,'memberNotifications',eventId+'_'+uid),{uid,type,title,detail,deepLink:'classes',read:false,createdAt:serverTimestamp()})));
+  return {sent:results.filter(r=>r.status==='fulfilled').length,failed:results.filter(r=>r.status==='rejected').length};
+}
 function teachingEditClassroomRowHtml(item){
   return '<div class="portal-row" data-classroom-content-id="' + escapeHtml(item.id) + '" style="padding:10px 0">' +
     '<div><strong>' + escapeHtml(item.title) + '</strong><small>' + escapeHtml(CLASSROOM_KIND_LABELS[item.kind] || item.kind) + ' · Published ' + escapeHtml(shortDate(item.publishedAt)) + '</small></div>' +
@@ -14268,7 +14290,7 @@ document.getElementById('classroomAddReleaseMode').addEventListener('change', ()
   document.getElementById('classroomAddReleaseHoursField').hidden = mode !== 'hours-before-class';
   document.getElementById('classroomAddReleaseAtField').hidden = mode !== 'fixed-datetime';
 });
-document.getElementById('classroomAddPublishBtn').addEventListener('click', () => {
+document.getElementById('classroomAddPublishBtn').addEventListener('click', async () => {
   const teachingId = document.getElementById('teachingEditId').value;
   const t = TEACHINGS[teachingId];
   if(!teachingId || !t) return;
@@ -14291,10 +14313,13 @@ document.getElementById('classroomAddPublishBtn').addEventListener('click', () =
     releaseMode, releaseHours: releaseMode === 'hours-before-class' ? Number(releaseHours) || 24 : null,
     releaseAt: releaseMode === 'fixed-datetime' && releaseAtRaw ? new Date(releaseAtRaw).toISOString() : null
   };
+  if(!DEMO_MODE){
+    try { await persistClassroomItem(teachingId,item); }
+    catch(err){ console.error('[classroom] publish failed',err); document.getElementById('classroomAddStatus').textContent='Could not save to the database. Please try again.'; return; }
+  }
   if(!CLASSROOM_CONTENT[teachingId]) CLASSROOM_CONTENT[teachingId] = [];
   CLASSROOM_CONTENT[teachingId].unshift(item);
-  saveClassroomContent();
-  persistClassroomItem(teachingId, item).catch(err => { console.error('[classroom] publish failed', err); document.getElementById('classroomAddStatus').textContent = 'Could not save to the database — please try again.'; });
+  if(DEMO_MODE) saveClassroomContent();
   document.getElementById('classroomAddTitle').value = '';
   document.getElementById('classroomAddBody').value = '';
   document.getElementById('classroomAddUrl').value = '';
@@ -14304,10 +14329,18 @@ document.getElementById('classroomAddPublishBtn').addEventListener('click', () =
   document.getElementById('classroomAddReleaseAtField').hidden = true;
   renderTeachingEditClassroomList(teachingId);
   const notifyType = kind === 'resource' ? 'New Resource Added' : 'New Class Notes Available';
-  const enrolled = DEMO_TEACHING_REGISTRATIONS.filter(r => r.teachingId === teachingId && r.status !== 'cancelled' && r.uid);
-  enrolled.forEach(r => pushMemberNotification(r.uid, kind === 'resource' ? 'new-resource' : 'new-notes', notifyType, t.title + ' — "' + title + '". View →'));
-  document.getElementById('classroomAddStatus').textContent = 'Published — ' + enrolled.length + ' enrolled member' + (enrolled.length === 1 ? '' : 's') +
-    ' notified in-portal (simulated email: "New class notes are available for ' + t.title + '. View Notes →" — Preview Mode, no real email sent).';
+  const notificationType = kind === 'resource' ? 'new-resource' : 'new-class-notes';
+  const statusEl=document.getElementById('classroomAddStatus');
+  if(DEMO_MODE){
+    const enrolled = DEMO_TEACHING_REGISTRATIONS.filter(r => r.teachingId === teachingId && r.status !== 'cancelled' && r.uid);
+    enrolled.forEach(r => pushMemberNotification(r.uid, notificationType, notifyType, t.title + ' — "' + title + '". View your classroom.'));
+    statusEl.textContent='Preview published. '+enrolled.length+' sample member(s) notified.';
+  } else if(releaseMode === 'immediate'){
+    try {
+      const result=await notifyConfirmedClassMembers(teachingId,notificationType,notifyType,t.title+' — "'+title+'". Open your classroom.',item.id);
+      statusEl.textContent='Published. '+result.sent+' enrolled member(s) notified in their portal.'+(result.failed?' '+result.failed+' notification(s) failed.':'');
+    }catch(err){ statusEl.textContent='Published, but member notifications could not be sent.'; console.warn(err); }
+  }else statusEl.textContent='Saved for the selected release time. Automatic release notifications are not yet connected.';
 });
 document.getElementById('classroomAddPreviewBtn').addEventListener('click', () => {
   const teachingId = document.getElementById('teachingEditId').value;
@@ -14431,7 +14464,7 @@ function renderTeachingEditAnnouncements(teachingId){
   const items = CLASS_ANNOUNCEMENTS.filter(a => a.teachingId === teachingId).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   wrap.innerHTML = items.length === 0 ? '<p style="color:var(--owner-text-faint)">No announcements yet.</p>' : items.map(teachingEditAnnouncementRowHtml).join('');
 }
-document.getElementById('classAnnPublishBtn').addEventListener('click', () => {
+document.getElementById('classAnnPublishBtn').addEventListener('click', async () => {
   const teachingId = document.getElementById('teachingEditId').value;
   const t = TEACHINGS[teachingId];
   if(!teachingId || !t) return;
@@ -14443,30 +14476,35 @@ document.getElementById('classAnnPublishBtn').addEventListener('click', () => {
   if(!title || !body){ document.getElementById('classAnnStatusMsg').textContent = 'Add a title and body.'; return; }
   const publishAt = status === 'scheduled' && publishAtRaw ? new Date(publishAtRaw).toISOString() : new Date().toISOString();
   const sessionId = document.getElementById('classAnnSession').value || null;
-  if(classAnnEditingId){
-    const existing = CLASS_ANNOUNCEMENTS.find(a => a.id === classAnnEditingId);
-    if(existing) Object.assign(existing, { title, body, status, pinned, publishAt, sessionId });
-    classAnnEditingId = null;
-  } else {
-    CLASS_ANNOUNCEMENTS.unshift({ id: 'ann-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), teachingId, sessionId, title, body, status, pinned, publishAt, createdAt: new Date().toISOString() });
+  const existing=classAnnEditingId ? CLASS_ANNOUNCEMENTS.find(a=>a.id===classAnnEditingId) : null;
+  const savedAnn={ ...(existing||{}), id:existing?.id || 'ann-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), teachingId, sessionId, title, body, status, pinned, publishAt, createdAt:existing?.createdAt || new Date().toISOString() };
+  if(!DEMO_MODE){
+    try { await persistAnnouncement(savedAnn); }
+    catch(err){ document.getElementById('classAnnStatusMsg').textContent='Could not save announcement. Please try again.'; console.warn(err); return; }
   }
-  saveClassAnnouncements();
-  // The announcement just created or edited (identified by its content).
-  const savedAnn = CLASS_ANNOUNCEMENTS.find(a => a.teachingId === teachingId && a.title === title && a.body === body && a.publishAt === publishAt);
-  if(savedAnn) persistAnnouncement(savedAnn).catch(err => console.warn('[classroom] announcement not saved', err));
+  CLASS_ANNOUNCEMENTS=CLASS_ANNOUNCEMENTS.filter(a=>a.id!==savedAnn.id);
+  CLASS_ANNOUNCEMENTS.unshift(savedAnn);
+  classAnnEditingId=null;
+  if(DEMO_MODE) saveClassAnnouncements();
   document.getElementById('classAnnTitle').value = '';
   document.getElementById('classAnnBody').value = '';
   document.getElementById('classAnnStatus').value = 'published';
   document.getElementById('classAnnPinned').checked = false;
   document.getElementById('classAnnScheduleField').hidden = true;
   renderTeachingEditAnnouncements(teachingId);
+  const statusEl=document.getElementById('classAnnStatusMsg');
   if(status === 'published'){
-    const enrolled = DEMO_TEACHING_REGISTRATIONS.filter(r => r.teachingId === teachingId && r.status !== 'cancelled' && r.uid);
-    enrolled.forEach(r => pushMemberNotification(r.uid, 'new-announcement', 'New Announcement', t.title + ' — "' + title + '"'));
-    document.getElementById('classAnnStatusMsg').textContent = 'Published — ' + enrolled.length + ' enrolled member' + (enrolled.length === 1 ? '' : 's') + ' notified in-portal.';
-  } else {
-    document.getElementById('classAnnStatusMsg').textContent = 'Saved as ' + status + '.';
-  }
+    if(DEMO_MODE){
+      const enrolled=DEMO_TEACHING_REGISTRATIONS.filter(r=>r.teachingId===teachingId&&r.status!=='cancelled'&&r.uid);
+      enrolled.forEach(r=>pushMemberNotification(r.uid,'new-announcement','New Announcement',t.title+' — "'+title+'"'));
+      statusEl.textContent='Preview published. '+enrolled.length+' sample member(s) notified.';
+    } else {
+      try{
+        const result=await notifyConfirmedClassMembers(teachingId,'new-announcement','New Class Announcement',t.title+' — "'+title+'". Open your classroom.',savedAnn.id+'_'+Date.now());
+        statusEl.textContent='Published. '+result.sent+' enrolled member(s) notified in their portal.'+(result.failed?' '+result.failed+' notification(s) failed.':'');
+      }catch(err){statusEl.textContent='Published, but member notifications could not be sent.';console.warn(err);}
+    }
+  }else statusEl.textContent='Saved as '+status+'. Automatic release notifications are not yet connected.';
 });
 document.getElementById('classAnnPreviewBtn').addEventListener('click', () => {
   const teachingId = document.getElementById('teachingEditId').value;
@@ -14913,7 +14951,9 @@ teachingEditDialog.addEventListener('click', event => {
   if(event.target === teachingEditDialog) teachingEditDialog.close();
 });
 
+let teachingSaveMeetingNotice = '';
 async function performTeachingSave(mode){
+  teachingSaveMeetingNotice = '';
   const existingId = document.getElementById('teachingEditId').value || null;
   const { publicFields, zoomFields, makeFeatured } = collectTeachingEditForm();
   if(!publicFields.title){ teachingEditStatusMsg.textContent = 'A title is required.'; return null; }
@@ -14926,7 +14966,21 @@ async function performTeachingSave(mode){
   if(mode === 'publish' && publicFields.status === 'draft') publicFields.status = 'published';
   teachingEditStatusMsg.textContent = mode === 'preview' ? 'Saving preview…' : 'Saving…';
   try {
+    let oldLinks = null;
+    if(!DEMO_MODE && existingId && mode==='publish' && publicFields.status!=='draft'){
+      try { const snap=await getDoc(doc(db,'teachingZoomInfo',existingId)); oldLinks=snap.exists()?snap.data():{}; }catch(err){console.warn('[classroom] previous meeting details unavailable',err);}
+    }
     const id = await saveTeaching(publicFields, zoomFields, existingId, makeFeatured);
+    if(oldLinks!==null){
+      const fingerprint=z=>JSON.stringify({url:z.zoomUrl||'',id:z.meetingId||'',passcode:z.passcode||'',sessions:Object.entries(z.sessionLinks||{}).sort(([a],[b])=>a.localeCompare(b))});
+      const hasLink=zoomFields.zoomUrl||Object.values(zoomFields.sessionLinks||{}).some(Boolean);
+      if(hasLink && fingerprint(oldLinks)!==fingerprint(zoomFields)){
+        try{
+          const result=await notifyConfirmedClassMembers(id,'class-meeting-update','Class meeting details updated',publicFields.title+' — Open your classroom for the latest meeting information.','meeting-'+id+'-'+Date.now());
+          teachingSaveMeetingNotice=' '+result.sent+' enrolled member(s) notified.'+(result.failed?' '+result.failed+' notification(s) failed.':'');
+        }catch(err){teachingSaveMeetingNotice=' Meeting details saved, but notifications could not be sent.';console.warn(err);}
+      }
+    }
     document.getElementById('teachingEditId').value = id;
     document.getElementById('teachingEditStatus').value = publicFields.status;
     updateTeachingEditStatusPill();
@@ -14961,7 +15015,7 @@ teachingEditForm.addEventListener('submit', async event => {
   if(!id) return;
   teachingEditStatusMsg.textContent = DEMO_MODE
     ? 'Saved to preview — stays in this browser as you navigate and reload.'
-    : 'Published — live on the public Teaching page now.';
+    : 'Published — live on the public Teaching page now.'+teachingSaveMeetingNotice;
 });
 
 document.getElementById('teachingEditOpenRegistrantsBtn').addEventListener('click', () => {
@@ -14974,7 +15028,7 @@ async function duplicateTeachingRecord(publicSource, zoomSource){
   delete publicFields.id;
   publicFields.title = (publicFields.title || 'Untitled') + ' (Copy)';
   publicFields.status = 'draft';
-  const zoomFields = zoomSource ? JSON.parse(JSON.stringify(zoomSource)) : { zoomUrl: '', meetingId: '', passcode: '' };
+  const zoomFields = { zoomUrl: '', meetingId: '', passcode: '', sessionLinks: {} }; // A new class needs its own meeting links.
   return saveTeaching(publicFields, zoomFields, null, false);
 }
 
