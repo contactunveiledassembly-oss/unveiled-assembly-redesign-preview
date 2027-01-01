@@ -235,6 +235,12 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
 #gatherRoot .gather-education-item .gather-experience-actions{justify-content:center}
 @media(max-width:850px){#gatherRoot .gather-experience-grid{gap:18px}#gatherRoot .gather-card-toggle{padding:10px 12px;gap:8px}}
 @media(max-width:640px){#gatherExperiences{margin-top:70px;padding:0 14px}#gatherRoot .gather-section-nav{margin-bottom:42px;gap:6px}#gatherRoot .gather-section-nav a{padding:11px 12px;font-size:10px}#gatherRoot .gather-experience-section{padding:38px 0 52px}#gatherRoot .gather-experience-grid{grid-template-columns:1fr;gap:34px}#gatherRoot .gather-experience-card{gap:8px}#gatherRoot .gather-experience-card h3{font-size:25px}#gatherRoot .gather-experience-photo{aspect-ratio:16/9}#gatherRoot .gather-community-card .gather-experience-photo{aspect-ratio:3/4;max-height:480px}#gatherRoot .gather-community-mark{font-size:58px}#gatherRoot .gather-experience-detail{padding:20px}#gatherRoot .gather-education-item .gather-experience-photo{aspect-ratio:16/9}}
+/* Preserve space while the carousel details refresh. */
+#gatherRoot .gather-details{min-height:205px;align-content:start}
+#gatherRoot .gather-load-status{max-width:700px;margin:18px auto 0;padding:0 16px;color:#b8b8b8;font-size:13px;text-align:center;line-height:1.5}
+#gatherRoot .gather-carousel{scroll-margin-top:85px}
+#gatherRoot .gather-slide--flyer.gather-image-failed::after{display:block}
+@media(max-width:680px){#gatherRoot .gather-details{min-height:190px}#gatherRoot .gather-empty{aspect-ratio:4/5}}
 </style>
 </head>
 <body data-page="gather">
@@ -244,7 +250,7 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
     <div class="gather-carousel" id="gatherCarousel" role="region" aria-roledescription="carousel" aria-label="Gatherings and ministry announcements">
       <div class="gather-track" id="gatherTrack">
       <a class="gather-slide gather-slide--nights" href="events.html" data-action="View events and gathering notices" aria-label="Assembly Nights: View events and gathering notices">
-        <img src="assets/assembly-nights-concept-v2.jpg" alt="" decoding="async">
+        <img src="assets/assembly-nights-concept-v2.jpg" alt="" decoding="async" fetchpriority="high" loading="eager">
         <div class="flyer-copy">
           <span class="flyer-label">Gather in person</span>
           <div><strong class="flyer-title">Assembly<br>Nights</strong><span class="flyer-detail">Worship, prayer and the Word.</span></div>
@@ -252,7 +258,7 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
         </div>
       </a>
       <a class="gather-slide gather-slide--prayer" href="prayer.html" data-action="Explore prayer" aria-label="A place of prayer: Explore prayer">
-        <img src="assets/teachings/empty-archway-bw-1600.webp" alt="" decoding="async">
+        <img src="assets/teachings/empty-archway-bw-1600.webp" alt="" decoding="async" loading="lazy" fetchpriority="low">
         <div class="flyer-copy">
           <span class="flyer-label">Prayer & fellowship</span>
           <div><strong class="flyer-title">A place<br>of prayer</strong><span class="flyer-detail">Connect with us in prayer and fellowship.</span></div>
@@ -260,7 +266,7 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
         </div>
       </a>
       <a class="gather-slide gather-slide--study" href="teachings.html" data-action="Explore teachings and classes" aria-label="Study the Word: Explore teachings and classes">
-        <img src="assets/teachings/hero-photography-1600.webp" alt="" decoding="async">
+        <img src="assets/teachings/hero-photography-1600.webp" alt="" decoding="async" loading="lazy" fetchpriority="low">
         <div class="flyer-copy">
           <span class="flyer-label">Bible study & classes</span>
           <div><strong class="flyer-title">Study<br>the Word</strong><span class="flyer-detail">Teaching, understanding and spiritual growth.</span></div>
@@ -268,7 +274,7 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
         </div>
       </a>
       <a class="gather-slide gather-slide--serve" href="give.html" data-action="Explore community outreach" aria-label="Faith in action: Explore community outreach">
-        <img src="assets/give/community-meals-v2.jpg" alt="" decoding="async">
+        <img src="assets/give/community-meals-v2.jpg" alt="" decoding="async" loading="lazy" fetchpriority="low">
         <div class="flyer-copy">
           <span class="flyer-label">Ministry & community</span>
           <div><strong class="flyer-title">Faith<br>in action</strong><span class="flyer-detail">Discover opportunities to support our community.</span></div>
@@ -280,6 +286,7 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
       <button class="gather-arrow gather-next" type="button" aria-label="Next announcement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="gather-empty" id="gatherEmpty" hidden>New announcements will appear here.</div>
+    <p class="gather-load-status" id="gatherLoadStatus" role="status" hidden></p>
     <div class="gather-controls" id="gatherControls">
       <div class="gather-dots" id="gatherDots" aria-label="Select an announcement"></div>
       <button type="button" id="gatherAutoplay" class="gather-autoplay" aria-label="Pause slideshow">Ⅱ</button>
@@ -310,7 +317,9 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
   const caption=document.getElementById('gatherCaption');
   const details=document.getElementById('gatherDetails'), calendar=document.getElementById('gatherCalendar');
   const experienceList=document.getElementById('gatherExperienceList');
-  let currentSlides=[];
+  let currentSlides=[],experiencesSignature='',playTouched=false;
+  const status=document.getElementById('gatherLoadStatus');
+  function showStatus(message){status.textContent=message;status.hidden=!message;}
   const play=document.getElementById('gatherAutoplay');
   const controls=document.getElementById('gatherControls');
   const empty=document.getElementById('gatherEmpty');
@@ -336,6 +345,7 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
   function renderExperiences(data){
     const section=document.getElementById('gatherExperiences'),nav=document.getElementById('gatherSectionNav');
     if(!data)return;
+    const signature=JSON.stringify(data);if(signature===experiencesSignature)return;experiencesSignature=signature;
     document.getElementById('gatherExperiencesTitle').textContent=data.title||'';
     const intro=document.getElementById('gatherExperiencesDescription');intro.textContent=data.description||'';intro.hidden=!intro.textContent;
     experienceList.replaceChildren();nav.replaceChildren();
@@ -399,18 +409,21 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
     const file=URL.createObjectURL(new Blob([parts.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));const a=el('a');a.href=file;a.download='assembly-gathering.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(file),1000);
   }
   calendar.addEventListener('click',()=>downloadCalendar(currentSlides[active]||{}));
-  function buildSlide(s){
+  function buildSlide(s,index,initial){
     const slide=el(s.href?'a':'div','gather-slide gather-slide--'+(s.mode==='flyer'?'flyer':'overlay')+(s.color==='color'?' gather-slide--color':''));
     if(s.href)slide.href=s.href;
     slide.dataset.action=s.action||'';
     slide.setAttribute('aria-label',s.title.replace(/\n/g,' ')+(s.href&&s.action?': '+s.action:''));
-    if(s.image){const img=el('img');img.src=s.image;img.alt=s.mode==='flyer'?s.title.replace(/\n/g,' '):'';img.decoding='async';slide.append(img);}
-    if(s.mode!=='flyer'||!s.image){
+    const flyer=s.mode==='flyer'&&!!s.image;
+    let img;
+    if(s.image){img=el('img');img.alt=flyer?s.title.replace(/\n/g,' '):'';img.decoding='async';img.loading=index===initial||index===(initial+1)%currentSlides.length?'eager':'lazy';img.fetchPriority=index===initial?'high':'low';slide.append(img);}
+    {
       const copy=el('div','flyer-copy'),main=el('div'),bottom=el('div','flyer-bottom');
       main.append(el('strong','flyer-title',s.title),el('span','flyer-detail',s.detail));
       const logo=el('img','flyer-logo');logo.src='assets/ua-logo-tight.png';logo.alt='';
       bottom.append(el('span','flyer-brand','The Unveiled Assembly'),logo);
-      copy.append(el('span','flyer-label',s.label),main,bottom);slide.append(copy);
+      copy.append(el('span','flyer-label',s.label),main,bottom);copy.hidden=flyer;slide.append(copy);
+      if(img){img.addEventListener('error',()=>{img.remove();slide.classList.add('gather-image-failed');copy.hidden=false;},{once:true});img.src=s.image;}
     }
     return slide;
   }
@@ -423,6 +436,7 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
       buttons[i].setAttribute('aria-current',i===index?'true':'false');
     });
     const slide=slides[index],href=slide.getAttribute('href');
+    [index,(index+1)%slides.length].forEach(i=>{const image=slides[i]?.querySelector(':scope > img');if(image){image.loading='eager';if(i===index)image.fetchPriority='high';}});
     if(href)caption.href=href;else caption.removeAttribute('href');
     const s=currentSlides[index]||{title:slide.querySelector('.flyer-title')?.innerText||'Gather with us',label:slide.querySelector('.flyer-label')?.textContent||'',detail:slide.querySelector('.flyer-detail')?.textContent||''};
     const title=document.getElementById('gatherDetailTitle'),kicker=document.getElementById('gatherDetailKicker'),copy=document.getElementById('gatherDetailCopy');
@@ -445,13 +459,13 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
     track.scrollTo({left:n*track.clientWidth,behavior:motion.matches||number<0||number>=slides.length?'auto':'smooth'});
     if(n===active)resetTimer();
   }
-  function initialize(){
+  function initialize(initial=0){
     clearTimeout(timer);clearTimeout(scrollEnd);cancelAnimationFrame(raf);
-    slides=Array.from(track.querySelectorAll('.gather-slide'));active=0;intended=0;
+    slides=Array.from(track.querySelectorAll('.gather-slide'));active=Math.max(0,Math.min(initial,slides.length-1));intended=active;
     dots.replaceChildren();
     buttons=slides.map((slide,i)=>{const button=el('button','gather-dot');button.type='button';button.setAttribute('aria-label','Show announcement '+(i+1));button.addEventListener('click',()=>go(i));dots.append(button);slide.setAttribute('aria-roledescription','slide');return button;});
     carousel.hidden=!slides.length;empty.hidden=!!slides.length;controls.hidden=slides.length<2;prev.hidden=next.hidden=slides.length<2;details.hidden=!slides.length;caption.hidden=!slides.length;
-    track.scrollTo({left:0,behavior:'auto'});render(0);updatePlay();resetTimer();
+    track.scrollTo({left:active*track.clientWidth,behavior:'auto'});render(active);updatePlay();resetTimer();
   }
   track.addEventListener('scroll',()=>{
     cancelAnimationFrame(raf);
@@ -461,7 +475,7 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
   },{passive:true});
   prev.addEventListener('click',()=>go(intended-1));
   next.addEventListener('click',()=>go(intended+1));
-  play.addEventListener('click',()=>{paused=!paused;updatePlay();resetTimer();});
+  play.addEventListener('click',()=>{playTouched=true;paused=!paused;updatePlay();resetTimer();});
   carousel.addEventListener('keydown',event=>{if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();go(intended+(event.key==='ArrowRight'?1:-1));}});
   carousel.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse'){hovering=true;resetTimer();}});
   carousel.addEventListener('pointerleave',()=>{hovering=false;resetTimer();});
@@ -470,16 +484,24 @@ body[data-page="gather"]{background:#000;color:#f5f3ee}
   document.addEventListener('visibilitychange',resetTimer);
   motion.addEventListener('change',event=>{if(event.matches)paused=true;updatePlay();resetTimer();});
   window.addEventListener('resize',()=>{if(slides.length)track.scrollTo({left:active*track.clientWidth,behavior:'auto'});});
+  window.addEventListener('ua:gather-experiences',event=>renderExperiences(event.detail));
+  window.addEventListener('ua:gather-load-error',()=>showStatus('The latest announcements could not be refreshed. Please reload the page or visit Events for updates.'));
   window.addEventListener('ua:gather-content',event=>{
     const data=event.detail;
     if(!data||!Array.isArray(data.slides))return;
-    seconds=Math.max(3,Math.min(30,Number(data.seconds)||8));paused=data.autoplay===false||motion.matches;
+    seconds=Math.max(3,Math.min(30,Number(data.seconds)||8));if(!playTouched)paused=data.autoplay===false||motion.matches;
+    const previous=slides[active]?.getAttribute('aria-label'),previousId=currentSlides[active]?.id;
     currentSlides=data.slides.slice(0,10);
-    track.replaceChildren(...currentSlides.map(buildSlide));initialize();renderExperiences(data.experiences);
+    const match=currentSlides.findIndex(s=>previousId?s.id===previousId:(s.title.replace(/\n/g,' ')+(s.href&&s.action?': '+s.action:''))===previous);
+    const initial=match>=0?match:0;
+    track.replaceChildren(...currentSlides.map((s,i)=>buildSlide(s,i,initial)));initialize(initial);
+    empty.textContent=data.partial?'Announcements are temporarily unavailable. Please refresh to try again.':'New announcements will appear here.';
+    showStatus(data.partial&&currentSlides.length?'Some announcements could not load. Please refresh for the full list.':'');
+    renderExperiences(data.experiences);
   });
   initialize();
 })();
 </script>
-  <script type="module" src="app.js?v=member-polish-20261230-3"></script>
+  <script type="module" src="app.js?v=gather-load-20270101"></script>
 </body>
 </html>

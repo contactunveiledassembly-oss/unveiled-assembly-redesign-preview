@@ -117,10 +117,24 @@ export function initGatherManagement({DEMO_MODE,db,firestore}){
     if(docs.some(d=>!d.exists())) throw Error('A saved flyer could not be loaded. Please try again.');
     return {...normalizeSettings(data),programs:normalizePrograms(data.programs),extras:normalizeExtras(data.extras),experiences:normalizeExperiences(data.experiences),slides:docs.map((d,i)=>normalizeSlide({...d.data(),id:records[i].id,visible:records[i].visible!==false}))};
   }
-  function publishPublic(state){
+  function publishPublic(state,{includeExperiences=true,partial=false}={}){
     if(!document.getElementById('gatherRoot'))return;
     const slides=state.slides.filter(s=>s.visible!==false).map(s=>({...s,image:url(s.image,true),href:url(s.href)}));
-    window.dispatchEvent(new CustomEvent('ua:gather-content',{detail:{...normalizeSettings(state),slides,programs:publicPrograms(state.programs),extras:publicExtras(state.extras),experiences:publicExperiences(state.experiences)}}));
+    window.dispatchEvent(new CustomEvent('ua:gather-content',{detail:{...normalizeSettings(state),slides,programs:publicPrograms(state.programs),extras:publicExtras(state.extras),...(includeExperiences?{experiences:publicExperiences(state.experiences)}:{}),partial}}));
+  }
+  // Load community content immediately after the public manifest, separately from flyers.
+  // The owner editor retains its strict all-records read.
+  async function readPublic(){
+    if(DEMO_MODE){publishPublic(await read());return;}
+    const snap=await getDoc(manifest());
+    if(!snap.exists()){publishPublic(clone(DEFAULTS));return;}
+    const data=snap.data();
+    window.dispatchEvent(new CustomEvent('ua:gather-experiences',{detail:publicExperiences(data.experiences)}));
+    if(!Array.isArray(data.slides))throw Error('Gather configuration is unavailable.');
+    const records=data.slides.filter(s=>validId(s.id)&&s.visible!==false).slice(0,LIMIT);
+    const results=await Promise.allSettled(records.map(s=>getDoc(slideRef(s.id))));
+    const slides=results.flatMap((r,i)=>r.status==='fulfilled'&&r.value.exists()?[normalizeSlide({...r.value.data(),id:records[i].id,visible:true})]:[]);
+    publishPublic({...data,slides},{includeExperiences:false,partial:slides.length!==records.length});
   }
   async function readLinkedSchedule(){
     if(DEMO_MODE||!getDocs||!collection)return [];
@@ -138,7 +152,7 @@ export function initGatherManagement({DEMO_MODE,db,firestore}){
     return rows;
   }
   if(document.getElementById('gatherRoot')){
-    void read().then(publishPublic).catch(err=>console.error('[gather] public read failed',err));
+    void readPublic().catch(err=>{console.error('[gather] public read failed',err);window.dispatchEvent(new CustomEvent('ua:gather-load-error'));});
 
   }
   function html(){
